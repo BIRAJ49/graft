@@ -83,6 +83,10 @@
                   "minLength": 2,
                   "maxLength": 1024,
                   "pattern": "^/"
+                },
+                "workflow_path": {
+                  "type": "string",
+                  "pattern": "^\\.github/workflows/[A-Za-z0-9_.-]+\\.ya?ml$"
                 }
               },
               "required": [

@@ -7,3 +7,11 @@ Submit complete active sets to `POST /v1/workloads/{id}/observations`. Use `unkn
 Run the projector from a separate login granted `graft_projector` using `python -m services.worker.evidence --tenant <tenant-id>`. New observations and their projection jobs commit together. The projector uses Graft's trust-aware PostgreSQL projection. CloudWard continues to read the current serving state through its existing connector.
 
 Run `uv run --frozen pytest services/api/tests/test_reporting.py` for reporter token tests. A migrated and seeded test cell with dedicated API and reporter logins also exercises canonical replay, conflict, heartbeat, and reporter rotation.
+
+## Build attestations and assessment
+
+Apply `0012_build_attestation` and configure `GRAFT_ATTESTER_DATABASE_URL` with a dedicated login granted `graft_attester`. Each `GRAFT_BUILDER_TRUST` entry contains a tenant ID, repository ID, builder trust policy and Ed25519 public keys in hex. Register the canonical trust policy digest in `POST /v1/builders` as a repository administrator. The builder token uses audience `<audience>/<tenant_id>/builder/<builder_id>`. Each signed statement includes the exact workflow path, repository, ref, module, profile, source commit and OCI/Maven digests.
+
+Attestation submission verifies the DSSE signature and immutable bindings, then queues package assessment. Revoking the builder immediately removes its live and historical contribution. Assessment reads and temporary downloads use current repository and workload authorization. Owners can record and revoke an expiring workload exclusion.
+
+The projector accepts `--recorded-root <enrolled-evidence-directory>` in recorded development mode. This evaluator compares the actual OCI package and runtime jar to enrolled Maven outputs and verifies a fixed package against the exact merge source and sealed criteria. Other builds need a qualified evaluator. Live qualification still needs an authorized builder, registry, isolated evaluator and Kubernetes reporter deployment.

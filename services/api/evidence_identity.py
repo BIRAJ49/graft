@@ -19,6 +19,7 @@ class EvidenceIdentity:
     tenant_id: UUID
     issuer: str
     subject: str
+    audience: str
 
 
 def authenticate(config, authorization, kind, resource_id, generation=None):
@@ -40,7 +41,7 @@ def authenticate(config, authorization, kind, resource_id, generation=None):
             subject = oidc.verify(token, authority.jwks, authority.issuer, audience, None)
             if hint["exp"] > hint["iat"] + 900:
                 raise ValueError()
-            return EvidenceIdentity(authority.tenant_id, authority.issuer, subject)
+            return EvidenceIdentity(authority.tenant_id, authority.issuer, subject, authority.audience)
     except (ValueError, InvalidSignature, KeyError, TypeError, AttributeError, RecursionError):
         pass
     raise Problem(401, "invalid_evidence_identity", "Supply a current evidence token for this resource.")

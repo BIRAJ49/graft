@@ -191,12 +191,14 @@ def create_app(config: Config | None = None):
         app.state.allow_test_host = config is not None
         app.state.db = Database(settings)
         app.state.reporter_db = EvidenceDatabase("graft_reporter", settings.reporter_database_url.get_secret_value())
+        app.state.attester_db = EvidenceDatabase("graft_attester", settings.attester_database_url.get_secret_value())
         app.state.tokens = Tokens(settings.session_secret.get_secret_value(),app.state.db,settings.identity_mode)
         try:
             app.state.db.verify_runtime_role()
             yield
         finally:
             app.state.reporter_db.close()
+            app.state.attester_db.close()
             app.state.db.engine.dispose()
 
     app = FastAPI(
@@ -614,7 +616,7 @@ def create_app(config: Config | None = None):
     from services.api.week5_routes import routes as workflow_routes
     app.include_router(workflow_routes(_claims,_command,Payload,_idempotency_key))
     from services.api.evidence_routes import routes as evidence_routes
-    app.include_router(evidence_routes(Payload, _command))
+    app.include_router(evidence_routes(Payload, _command, _claims))
     from services.api.week4_routes import routes
     app.include_router(routes(_claims,_command,Payload,_development_origin))
     return app

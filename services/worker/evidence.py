@@ -2,12 +2,14 @@
 
 import argparse
 import os
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import create_engine
 
 from services.api.config import postgres_url
 from services.api.database import execute
+from services.worker.assessment import assess_build
 
 
 def verify_projector(engine):
@@ -47,21 +49,23 @@ def project_scope(conn, payload):
     """, workload=workload, repo=repo).all()
 
 
-def drain(engine, tenant, limit=100):
+def drain(engine, tenant, limit=100, recorded_root=None):
     verify_projector(engine)
     processed = 0
     for _ in range(limit):
         with engine.begin() as conn:
             begin_projection(conn, tenant)
             job = execute(conn, """
-                SELECT job_id,payload FROM work_item
-                WHERE job_class='evidence' AND kind='project_workload'
+                SELECT job_id,kind,payload FROM work_item
+                WHERE job_class='evidence' AND (kind='project_workload' OR (:fixture AND kind='assess_build'))
                   AND state='queued' AND available_at<=now()
                 ORDER BY priority DESC,available_at,job_id LIMIT 1 FOR UPDATE SKIP LOCKED
-            """).mappings().one_or_none()
+            """, fixture=recorded_root is not None).mappings().one_or_none()
             if job is None:
                 break
             try:
+                if job["kind"] == "assess_build":
+                    assess_build(conn, recorded_root, job["payload"]["repo_id"], job["payload"]["attestation_ref"])
                 project_scope(conn, job["payload"])
             except (ValueError, TypeError, KeyError):
                 execute(conn, "UPDATE work_item SET state='dead',last_error_code='invalid_scope' WHERE job_id=:id",
@@ -76,10 +80,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tenant", required=True, type=UUID)
     parser.add_argument("--limit", type=int, choices=range(1, 1001), default=100, metavar="1..1000")
+    parser.add_argument("--recorded-root", type=Path)
     args = parser.parse_args()
+    if args.recorded_root and (os.environ.get("GRAFT_ENVIRONMENT"), os.environ.get("GRAFT_GITHUB_MODE")) != ("development", "recorded"):
+        parser.error("Recorded package assessment requires recorded development mode.")
     engine = create_engine(postgres_url(os.environ["GRAFT_PROJECTOR_DATABASE_URL"]))
     try:
-        print({"projected_jobs": drain(engine, args.tenant, args.limit)})
+        print({"projected_jobs": drain(engine, args.tenant, args.limit, args.recorded_root)})
     finally:
         engine.dispose()
 

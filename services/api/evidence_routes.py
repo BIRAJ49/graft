@@ -1,16 +1,24 @@
 """HTTP surface for signed rollout evidence."""
 
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Path, Query, Request
+from fastapi.responses import JSONResponse, Response
 
-from services.api import inventory, reporting
+from domain.commands import digest, not_found
+from services.api import builders, inventory, preview_artifacts, reporting, rollout
 from services.api.contracts import validate_request
 from services.api.evidence_identity import authenticate
 
+RepoId = Annotated[int, Path(ge=1, le=9_007_199_254_740_991)]
+Cursor = Annotated[str | None, Query(max_length=512)]
+Limit = Annotated[int, Query(ge=1, le=100)]
+ROLLOUT = "/v1/campaigns/{id}/targets/{repo}/workloads/{workload}"
 
-def routes(Payload, command):
+
+def routes(Payload, command, claims):
     router = APIRouter()
 
     def receive(request, workload_id, payload, *, heartbeat):
@@ -34,5 +42,89 @@ def routes(Payload, command):
         return command(request, "Handover", payload, f"/v1/workloads/{id}/reporter", 200,
                        lambda c, p: inventory.authorize_workload(c, p, id),
                        lambda c, p, workload: reporting.handover(c, p, workload, payload, request.app.state.config))
+
+    @router.get("/v1/builders")
+    def list_builders(request: Request, cursor: Cursor = None, limit: Limit = 50):
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            page = request.app.state.tokens.page(principal, "listBuilders", {}, cursor)
+            return builders.listing(conn, principal, page, limit)
+
+    @router.post("/v1/builders", status_code=201)
+    def register_builder(request: Request, payload: Payload):
+        return command(request, "BuilderPolicy", payload, "/v1/builders", 201,
+                       lambda c, p: inventory.authorize_repo(c, p, payload["repo_id"]),
+                       lambda c, p, _: builders.register(c, p, payload, request.app.state.config))
+
+    @router.post("/v1/builders/{id}/revocations")
+    def revoke_builder(request: Request, id: UUID, payload: Payload):
+        return command(request, "RevokeBuilder", payload, f"/v1/builders/{id}/revocations", 200,
+                       lambda c, p: builders.authorize_revoke(c, p, id),
+                       lambda c, p, repo: builders.revoke(c, p, id, repo, payload))
+
+    @router.post("/v1/build-attestations", status_code=201)
+    def attestation(request: Request, payload: Payload):
+        validate_request("BuildEnvelope", payload)
+        config = request.app.state.config
+        identity = authenticate(config, request.headers.get("Authorization"), "builder", UUID(payload["builder_id"]))
+        with request.app.state.attester_db.transaction(identity) as conn:
+            status, body = builders.record(conn, identity, payload, config)
+        return JSONResponse(body, status_code=status)
+
+    @router.post(ROLLOUT + "/exclusions", status_code=201)
+    def exclude(request: Request, id: UUID, repo: RepoId, workload: UUID, payload: Payload):
+        route = ROLLOUT.format(id=id, repo=repo, workload=workload) + "/exclusions"
+        return command(request, "ExclusionRequest", payload, route, 201,
+                       lambda c, p: rollout.authorize(c, p, id, repo, workload, change=True),
+                       lambda c, p, _: rollout.exclude(c, p, id, repo, workload, payload))
+
+    @router.post(ROLLOUT + "/exclusions/{exclusion}/revocations")
+    def revoke_exclusion(request: Request, id: UUID, repo: RepoId, workload: UUID, exclusion: UUID, payload: Payload):
+        route = ROLLOUT.format(id=id, repo=repo, workload=workload) + f"/exclusions/{exclusion}/revocations"
+        return command(request, "Reason", payload, route, 200,
+                       lambda c, p: rollout.authorize(c, p, id, repo, workload, change=True),
+                       lambda c, p, _: rollout.revoke(c, p, id, repo, workload, exclusion, payload))
+
+    @router.get(ROLLOUT + "/assessments")
+    def list_assessments(request: Request, id: UUID, repo: RepoId, workload: UUID,
+                         cursor: Cursor = None, limit: Limit = 50):
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            binding = rollout.authorize(conn, principal, id, repo, workload)
+            filters = {"campaign": str(id), "repo": repo, "workload": str(workload)}
+            page = request.app.state.tokens.page(principal, "listWorkloadAssessments", filters, cursor)
+            return rollout.assessments(conn, id, repo, binding, page, limit)
+
+    @router.get(ROLLOUT + "/assessments/{assessment}/artifact")
+    def assessment_artifact(request: Request, id: UUID, repo: RepoId, workload: UUID, assessment: UUID):
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            binding = rollout.authorize(conn, principal, id, repo, workload)
+            key = rollout.artifact(conn, id, repo, binding, assessment)
+            token = request.app.state.tokens.issue("assessment-download", {
+                "actor": principal.actor, "tenant": str(principal.tenant_id), "session": digest(principal.claims.csrf_token),
+                "campaign": str(id), "repo": repo, "workload": str(workload), "assessment": str(assessment), "digest": key,
+            }, 300)
+        preview_artifacts.read_content(request.app.state.config, key)
+        return {"digest": key, "download_url": str(request.url_for("download_assessment", token=token)),
+                "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat()}
+
+    @router.get("/dev/assessment-download/{token}")
+    def download_assessment(request: Request, token: str):
+        try:
+            if len(token) > 4096:
+                raise ValueError()
+            link = request.app.state.tokens.open("assessment-download", token)
+            campaign, workload, assessment = (UUID(link[key]) for key in ("campaign", "workload", "assessment"))
+        except (ValueError, KeyError, TypeError):
+            raise not_found() from None
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            if (link["actor"], link["tenant"], link["session"]) != (
+                principal.actor, str(principal.tenant_id), digest(principal.claims.csrf_token)
+            ):
+                raise not_found()
+            binding = rollout.authorize(conn, principal, campaign, link["repo"], workload)
+            key = rollout.artifact(conn, campaign, link["repo"], binding, assessment)
+            if key != link["digest"]:
+                raise not_found()
+        return Response(preview_artifacts.read_content(request.app.state.config, key), media_type="application/json",
+                        headers={"Content-Disposition": f'attachment; filename="{key[7:]}.json"'})
 
     return router

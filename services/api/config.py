@@ -2,11 +2,11 @@
 
 from os import environ
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, TypeAdapter, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, TypeAdapter, model_validator
 from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +51,18 @@ class EvidenceAuthority(BaseModel):
         return self
 
 
+PublicKeyHex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class BuilderTrust(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: UUID
+    repo_id: int = Field(ge=1, le=9_007_199_254_740_991)
+    policy: dict
+    public_keys: list[PublicKeyHex] = Field(min_length=1, max_length=16)
+
+
 class Config(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True)
 
@@ -84,6 +96,8 @@ class Config(BaseModel):
     cloudward_identities: list[CloudWardIdentity] = Field(default_factory=list, max_length=1000)
     reporter_database_url: SecretStr = SecretStr("")
     evidence_authorities: list[EvidenceAuthority] = Field(default_factory=list, max_length=100)
+    attester_database_url: SecretStr = SecretStr("")
+    builder_trust: list[BuilderTrust] = Field(default_factory=list, max_length=1000)
 
     @model_validator(mode="after")
     def validate_identity_mode(self):
@@ -126,8 +140,9 @@ class Config(BaseModel):
             users.add(identity)
             if tenants.setdefault(binding.workspace_id, binding.tenant_id) != binding.tenant_id:
                 raise ValueError("A CloudWard workspace can map to only one Graft tenant")
-        if self.reporter_database_url.get_secret_value():
-            postgres_url(self.reporter_database_url.get_secret_value())
+        for url in (self.reporter_database_url, self.attester_database_url):
+            if url.get_secret_value():
+                postgres_url(url.get_secret_value())
         authority_scopes = {(a.tenant_id, a.issuer, a.audience) for a in self.evidence_authorities}
         if len(authority_scopes) != len(self.evidence_authorities):
             raise ValueError("Evidence authority scopes must be unique.")
@@ -171,4 +186,6 @@ class Config(BaseModel):
             evidence_authorities=TypeAdapter(list[EvidenceAuthority]).validate_json(
                 environ.get("GRAFT_EVIDENCE_AUTHORITIES", "[]")
             ),
+            attester_database_url=environ.get("GRAFT_ATTESTER_DATABASE_URL", ""),
+            builder_trust=TypeAdapter(list[BuilderTrust]).validate_json(environ.get("GRAFT_BUILDER_TRUST", "[]")),
         )
