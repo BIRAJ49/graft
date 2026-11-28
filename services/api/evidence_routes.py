@@ -7,8 +7,9 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Request
 from fastapi.responses import JSONResponse, Response
 
-from domain.commands import digest, not_found
-from services.api import builders, inventory, preview_artifacts, reporting, rollout
+from domain.artifacts import read_blob
+from domain.commands import Problem, digest, not_found
+from services.api import builders, campaigns, inventory, preview_artifacts, reporting, rollout, snapshots
 from services.api.contracts import validate_request
 from services.api.evidence_identity import authenticate
 
@@ -126,5 +127,66 @@ def routes(Payload, command, claims):
                 raise not_found()
         return Response(preview_artifacts.read_content(request.app.state.config, key), media_type="application/json",
                         headers={"Content-Disposition": f'attachment; filename="{key[7:]}.json"'})
+
+    @router.post("/v1/campaigns/{id}/snapshots", status_code=202)
+    def capture_evidence(request: Request, id: UUID, payload: Payload):
+        return command(request, "SnapshotRequest", payload, f"/v1/campaigns/{id}/snapshots", 202,
+                       lambda c, p: campaigns.authorize_existing(c, p, id),
+                       lambda c, p, row: snapshots.capture(c, p, row, payload, request.app.state.config))
+
+    @router.get("/v1/campaigns/{id}/snapshots")
+    def list_snapshots(request: Request, id: UUID, cursor: Cursor = None, limit: Limit = 50):
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            snapshots.authorize(conn, principal, id)
+            page = request.app.state.tokens.page(principal, "listSnapshots", {"campaign": str(id)}, cursor)
+            return snapshots.listing(conn, id, page, limit)
+
+    @router.get("/v1/campaigns/{id}/evidence")
+    def get_evidence(request: Request, id: UUID, snapshot_id: UUID | None = None, as_of: datetime | None = None):
+        if as_of is not None and as_of.tzinfo is None:
+            raise Problem(422, "invalid_evidence_time", "Use a timestamp with a time zone.")
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            snapshots.authorize(conn, principal, id)
+            row = snapshots.get(conn, id, snapshot_id, as_of)
+            if row["status"] == "signing":
+                return snapshots.public_view(row)
+            token = request.app.state.tokens.issue("snapshot-download", {
+                "actor": principal.actor, "tenant": str(principal.tenant_id), "session": digest(principal.claims.csrf_token),
+                "campaign": str(id), "snapshot": str(row["snapshot_id"]), "digest": row["payload_digest"],
+            }, 300)
+        return {
+            **snapshots.public_view(row), "download_url": str(request.url_for("download_evidence", token=token)),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(), "export_format": "dsse-json-v1",
+        }
+
+    @router.get("/v1/evidence/signing-keys")
+    def signing_keys(request: Request):
+        with request.app.state.db.transaction(claims(request)) as (_, principal):
+            return snapshots.public_keys(request.app.state.config, principal.tenant_id)
+
+    @router.get("/v1/evidence/downloads/{token}")
+    def download_evidence(request: Request, token: str):
+        try:
+            if len(token) > 4096:
+                raise ValueError()
+            link = request.app.state.tokens.open("snapshot-download", token)
+            campaign, snapshot = (UUID(link[key]) for key in ("campaign", "snapshot"))
+        except (ValueError, KeyError, TypeError):
+            raise not_found() from None
+        with request.app.state.db.transaction(claims(request)) as (conn, principal):
+            if (link["actor"], link["tenant"], link["session"]) != (
+                principal.actor, str(principal.tenant_id), digest(principal.claims.csrf_token)
+            ):
+                raise not_found()
+            snapshots.authorize(conn, principal, campaign)
+            row = snapshots.get(conn, campaign, snapshot)
+            if row["payload_digest"] != link["digest"] or row["status"] != "ready":
+                raise not_found()
+        try:
+            data = read_blob(request.app.state.config.evidence_export_directory, row["artifact_ref"], max_bytes=32 * 1024 * 1024)
+        except (OSError, TypeError, ValueError):
+            raise Problem(503, "export_unavailable", "The signed evidence artifact is unavailable.") from None
+        return Response(data, media_type="application/json",
+                        headers={"Content-Disposition": f'attachment; filename="{snapshot}.dsse.json"'})
 
     return router

@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, TypeAdapter, model_validator
 from sqlalchemy.engine import make_url
 
+from domain.artifacts import sha
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -63,6 +65,18 @@ class BuilderTrust(BaseModel):
     public_keys: list[PublicKeyHex] = Field(min_length=1, max_length=16)
 
 
+class EvidenceSigningKey(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: UUID
+    public_key: PublicKeyHex
+    status: Literal["active", "retired", "revoked"]
+
+    @property
+    def key_id(self):
+        return sha(bytes.fromhex(self.public_key))
+
+
 class Config(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True)
 
@@ -98,6 +112,8 @@ class Config(BaseModel):
     evidence_authorities: list[EvidenceAuthority] = Field(default_factory=list, max_length=100)
     attester_database_url: SecretStr = SecretStr("")
     builder_trust: list[BuilderTrust] = Field(default_factory=list, max_length=1000)
+    evidence_signing_keys: list[EvidenceSigningKey] = Field(default_factory=list, max_length=100)
+    evidence_export_directory: Path | None = None
 
     @model_validator(mode="after")
     def validate_identity_mode(self):
@@ -146,6 +162,10 @@ class Config(BaseModel):
         authority_scopes = {(a.tenant_id, a.issuer, a.audience) for a in self.evidence_authorities}
         if len(authority_scopes) != len(self.evidence_authorities):
             raise ValueError("Evidence authority scopes must be unique.")
+        key_ids = {(key.tenant_id, key.key_id) for key in self.evidence_signing_keys}
+        active = [key.tenant_id for key in self.evidence_signing_keys if key.status == "active"]
+        if len(key_ids) != len(self.evidence_signing_keys) or len(set(active)) != len(active):
+            raise ValueError("Configure unique evidence keys and at most one active key per tenant.")
         return self
 
     @classmethod
@@ -188,4 +208,8 @@ class Config(BaseModel):
             ),
             attester_database_url=environ.get("GRAFT_ATTESTER_DATABASE_URL", ""),
             builder_trust=TypeAdapter(list[BuilderTrust]).validate_json(environ.get("GRAFT_BUILDER_TRUST", "[]")),
+            evidence_signing_keys=TypeAdapter(list[EvidenceSigningKey]).validate_json(
+                environ.get("GRAFT_EVIDENCE_SIGNING_KEYS", "[]")
+            ),
+            evidence_export_directory=environ.get("GRAFT_EVIDENCE_EXPORT_DIRECTORY") or None,
         )

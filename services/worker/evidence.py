@@ -73,6 +73,9 @@ def drain(engine, tenant, limit=100, recorded_root=None):
                 continue
             execute(conn, "UPDATE work_item SET state='done' WHERE job_id=:id", id=job["job_id"])
             processed += 1
+    with engine.begin() as conn:
+        begin_projection(conn, tenant)
+        execute(conn, "SELECT reopen_unresolved_campaigns(:limit)", limit=limit)
     return processed
 
 

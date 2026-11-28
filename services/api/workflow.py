@@ -91,7 +91,11 @@ def action(conn,p,row,body,config):
           WHERE payload->>'campaign_id'=:id AND kind IN ('preview','verify_attempt') AND state IN ('queued','leased')""",id=str(cid))
         execute(conn,"UPDATE attempt SET state='deferred',reason='campaign_canceled' WHERE campaign_id=:id AND state IN ('planned','verifying')",id=cid)
     elif act=="close":
-        conflict("closure_unavailable","Closure requires the deployment evidence milestone.")
+        if state!="active":
+            conflict("invalid_transition","Only an active campaign can close.")
+        from services.api import snapshots
+        snapshots.capture(conn,p,row,body,config,closing=True)
+        new="closed"
     else: conflict("invalid_transition","Action is not allowed in the current campaign state.")
     execute(conn,"UPDATE campaign SET state=:state,revision=revision+1 WHERE campaign_id=:id",state=new,id=cid)
     audit(conn,p,"campaign."+act,{"campaign_id":str(cid),"reason":body["reason"],"revision":row["revision"]+1})
