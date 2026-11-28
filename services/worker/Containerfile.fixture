@@ -10,6 +10,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN pip install --no-cache-dir uv==0.9.26 && uv sync --locked
 COPY domain domain
+COPY adapters adapters
+COPY ml ml
 COPY services services
 COPY docs/contracts docs/contracts
 ENV JAVA_HOME=/opt/jdk PATH=/opt/jdk/bin:/opt/apache-maven-3.10.2/bin:$PATH PYTHONDONTWRITEBYTECODE=1 GRAFT_ENVIRONMENT=development

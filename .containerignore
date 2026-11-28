@@ -5,6 +5,10 @@
 !alembic.ini
 !docs/
 !docs/**
+!adapters/
+!adapters/**
+!ml/
+!ml/**
 !domain/
 !domain/**
 !services/
@@ -12,4 +16,7 @@
 **/.env*
 **/__pycache__
 **/target
+**/*.key
+**/*.pem
+**/*.sqlite3
 .DS_Store

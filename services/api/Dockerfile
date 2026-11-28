@@ -9,7 +9,9 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY alembic.ini ./
 COPY docs ./docs
+COPY adapters ./adapters
 COPY domain ./domain
+COPY ml ./ml
 COPY services ./services
 ENV PATH="/app/.venv/bin:$PATH"
 RUN useradd --system --uid 10001 graft

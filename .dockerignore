@@ -5,6 +5,13 @@
 !alembic.ini
 !docs/
 !docs/**
+!adapters/
+!adapters/**
+!ml/
+!ml/**
+!apps/
+!apps/console/
+!apps/console/**
 !domain/
 !domain/**
 !services/
@@ -12,4 +19,11 @@
 **/.env*
 **/__pycache__
 **/target
+**/node_modules
+**/dist
+**/playwright-report
+**/test-results
+**/*.key
+**/*.pem
+**/*.sqlite3
 .DS_Store
