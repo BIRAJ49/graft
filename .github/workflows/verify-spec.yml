@@ -47,9 +47,7 @@ jobs:
       - name: Install the fixture Maven release
         run: |
           archive=apache-maven-3.10.2-bin.tar.gz
-          curl --fail --silent --show-error --retry 3 --max-time 90 -o "$RUNNER_TEMP/$archive" \
-            "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"
-          printf '%s  %s\n' 57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119 "$RUNNER_TEMP/$archive" | sha512sum --check
+          sh services/worker/download-fixture-maven.sh "$RUNNER_TEMP/$archive"
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
           printf 'MAVEN=%s\nJAVA=%s\n' "$RUNNER_TEMP/apache-maven-3.10.2/bin/mvn" "$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
       - run: npx --prefix apps/console playwright install --with-deps chromium
