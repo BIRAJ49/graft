@@ -10,7 +10,7 @@ npm ci --prefix apps/console
 make verify-release-local PYTHON=.venv/bin/python
 ```
 
-This command verifies the OpenAPI bundle and manifests, builds and tests the console, trains the fictional binding dataset, and exercises the offline Python suite. Database-backed tests require a separately migrated disposable PostgreSQL cell. Use the [GitHub workflow](../../.github/workflows/verify-spec.yml) for its fixture configuration and the [directory checks](../contracts/directory-ops-cases.sql) for recovery and fencing assertions.
+This command verifies the OpenAPI bundle and manifests, builds and tests the console, trains the fictional binding dataset, and exercises the offline Python suite. Database-backed tests require a separately migrated disposable PostgreSQL cell. The recorded end-to-end test exercises a signed attestation and serving observations through canary, fixed coverage, rollback, reopening, and unchanged export bytes. Use the [GitHub workflow](../../.github/workflows/verify-spec.yml) for its fixture configuration and the [directory checks](../contracts/directory-ops-cases.sql) for recovery and fencing assertions.
 
 Run the existing Maven, Playwright and PostgreSQL acceptance suites in a disposable environment. Run `terraform -chdir=infra/cell validate` after initializing the provider. Use container digest references in the staging deployment.
 

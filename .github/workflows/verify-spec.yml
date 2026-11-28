@@ -80,6 +80,10 @@ jobs:
           GRANT graft_reporter TO graft_local_reporter;
           CREATE ROLE graft_local_attester LOGIN PASSWORD 'local-attester-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           GRANT graft_attester TO graft_local_attester;
+          CREATE ROLE graft_local_projector LOGIN PASSWORD 'local-projector-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_projector TO graft_local_projector;
+          CREATE ROLE graft_local_signer LOGIN PASSWORD 'local-signer-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_signer TO graft_local_signer;
           SQL
         env:
           GRAFT_ENVIRONMENT: development
@@ -103,6 +107,8 @@ jobs:
           GRAFT_PUBLISHER_DATABASE_URL: postgres://graft_local_publisher:local-publisher-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_REPORTER_DATABASE_URL: postgres://graft_local_reporter:local-reporter-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_ATTESTER_DATABASE_URL: postgres://graft_local_attester:local-attester-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_PROJECTOR_DATABASE_URL: postgres://graft_local_projector:local-projector-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_EVIDENCE_SIGNER_DATABASE_URL: postgres://graft_local_signer:local-signer-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_SESSION_SECRET: graft-ci-local-fixtures-only-session-key
           GRAFT_GITHUB_MODE: recorded
           GRAFT_GITHUB_WEBHOOK_SECRET: recorded-fixture-webhook-not-production

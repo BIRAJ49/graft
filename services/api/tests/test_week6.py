@@ -60,10 +60,14 @@ def env(config,tmp_path):
             yield c,w,pub,root,result
     finally:w.dispose();pub.dispose()
 
-def activate(env,checks=True):
+def activate(env,checks=True,mapped_only=False):
     c,w,pub,root,result=env
     body,csrf=prepare_draft(c,result,root)
     body["scope"]=[x for x in body["scope"] if x["repo_id"]==102]
+    if mapped_only:
+        body["scope"][0]["expected_workloads"] = [
+            item for item in body["scope"][0]["expected_workloads"] if item.get("workload_id")
+        ]
     if checks:
         body["scope"][0]["required_checks"]=[{"name":"build","provider_app_id":42,"source":"github_app","contexts":["head","merge_group","merge_result"]}]
     h={"X-CSRF-Token":csrf,"Idempotency-Key":str(uuid4())}
