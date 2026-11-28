@@ -8,6 +8,18 @@ Run the projector from a separate login granted `graft_projector` using `python 
 
 Run `uv run --frozen pytest services/api/tests/test_reporting.py` for reporter token tests. A migrated and seeded test cell with dedicated API and reporter logins also exercises canonical replay, conflict, heartbeat, and reporter rotation.
 
+The Kubernetes reporter uses a read-only, namespace-scoped kube context that can get the Service and list Pods and EndpointSlices. Mount the Graft-audience projected token separately from the Kubernetes API credentials. Use an owner-controlled persistent volume for the outbox and one scheduled process per workload and reporter generation.
+
+```sh
+python -m services.reporter.kubernetes \
+  --context graft-reporter --namespace orders --service orders --container app \
+  --workload '<Graft workload UUID>' --generation 1 \
+  --state /var/lib/graft-reporter/observations.sqlite3 \
+  --graft-origin https://graft.internal.example --token-file /run/reporter/graft-token
+```
+
+The reporter submits a complete set when serving Pods resolve to named OCI digests and the EndpointSlice inventory remains stable during collection. Incomplete inventory produces an unknown receipt. A retry reuses the saved revision after a lost response. Use a reporter handover when replacing a lost outbox volume.
+
 ## Build attestations and assessment
 
 Apply `0012_build_attestation` and configure `GRAFT_ATTESTER_DATABASE_URL` with a dedicated login granted `graft_attester`. Each `GRAFT_BUILDER_TRUST` entry contains a tenant ID, repository ID, builder trust policy and Ed25519 public keys in hex. Register the canonical trust policy digest in `POST /v1/builders` as a repository administrator. The builder token uses audience `<audience>/<tenant_id>/builder/<builder_id>`. Each signed statement includes the exact workflow path, repository, ref, module, profile, source commit and OCI/Maven digests.
