@@ -1,7 +1,7 @@
 """Tenant-bound units of work, repository authorization and command receipts."""
 
 import json
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from uuid import uuid4
 
 from sqlalchemy import create_engine, text
@@ -38,7 +38,8 @@ def principal_for(conn, claims):
 
 
 class Database:
-    def __init__(self, config):
+    def __init__(self, config, directory=None):
+        self.directory = directory
         self.engine = create_engine(
             postgres_url(config.database_url.get_secret_value()), pool_pre_ping=True
         )
@@ -65,7 +66,8 @@ class Database:
 
     @contextmanager
     def transaction(self, claims, *, write=False):
-        with self.engine.begin() as conn:
+        fence = self.directory.guard(claims.tenant_id) if self.directory is not None else nullcontext()
+        with fence, self.engine.begin() as conn:
             if not write:
                 conn.exec_driver_sql(
                     "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"

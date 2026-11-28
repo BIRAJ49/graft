@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 
 from services.api.config import postgres_url
 from services.api.database import execute
+from services.api.directory import worker_directory
 from services.worker.assessment import assess_build
 
 
@@ -53,7 +54,7 @@ def drain(engine, tenant, limit=100, recorded_root=None):
     verify_projector(engine)
     processed = 0
     for _ in range(limit):
-        with engine.begin() as conn:
+        with worker_directory().guard(tenant), engine.begin() as conn:
             begin_projection(conn, tenant)
             job = execute(conn, """
                 SELECT job_id,kind,payload FROM work_item
@@ -73,7 +74,7 @@ def drain(engine, tenant, limit=100, recorded_root=None):
                 continue
             execute(conn, "UPDATE work_item SET state='done' WHERE job_id=:id", id=job["job_id"])
             processed += 1
-    with engine.begin() as conn:
+    with worker_directory().guard(tenant), engine.begin() as conn:
         begin_projection(conn, tenant)
         execute(conn, "SELECT reopen_unresolved_campaigns(:limit)", limit=limit)
     return processed

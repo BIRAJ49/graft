@@ -175,7 +175,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Fence the tenant and queue the authorized deletion workflow */
+        /** Queue an authorized tenant offboarding request for directory fencing */
         post: operations["requestOffboarding"];
         delete?: never;
         options?: never;

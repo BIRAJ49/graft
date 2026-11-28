@@ -465,7 +465,7 @@ paths:
   /v1/tenant/offboarding:
     post:
       operationId: requestOffboarding
-      summary: Fence the tenant and queue the authorized deletion workflow
+      summary: Queue an authorized tenant offboarding request for directory fencing
       tags:
       - Administration
       security:

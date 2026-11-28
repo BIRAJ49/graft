@@ -1,6 +1,6 @@
 """Durable, generation-bound deployment observations and liveness receipts."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -13,15 +13,17 @@ from services.api.database import audit, execute, json_value
 
 
 class EvidenceDatabase:
-    def __init__(self, role, url):
+    def __init__(self, role, url, directory=None):
         self.role = role
+        self.directory = directory
         self.engine = create_engine(postgres_url(url), pool_pre_ping=True) if url else None
 
     @contextmanager
     def transaction(self, identity):
         if self.engine is None:
             raise Problem(503, "evidence_ingest_unavailable", "Evidence ingestion is unavailable.")
-        with self.engine.begin() as conn:
+        fence = self.directory.guard(identity.tenant_id) if self.directory is not None else nullcontext()
+        with fence, self.engine.begin() as conn:
             permitted = execute(conn, """
                 SELECT NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)
                    AND pg_has_role(current_user, CAST(:role AS name), 'MEMBER')

@@ -114,6 +114,8 @@ class Config(BaseModel):
     builder_trust: list[BuilderTrust] = Field(default_factory=list, max_length=1000)
     evidence_signing_keys: list[EvidenceSigningKey] = Field(default_factory=list, max_length=100)
     evidence_export_directory: Path | None = None
+    directory_guard_database_url: SecretStr = SecretStr("")
+    cell_id: str = Field(default="", max_length=128)
 
     @model_validator(mode="after")
     def validate_identity_mode(self):
@@ -166,6 +168,11 @@ class Config(BaseModel):
         active = [key.tenant_id for key in self.evidence_signing_keys if key.status == "active"]
         if len(key_ids) != len(self.evidence_signing_keys) or len(set(active)) != len(active):
             raise ValueError("Configure unique evidence keys and at most one active key per tenant.")
+        directory_url = self.directory_guard_database_url.get_secret_value()
+        if bool(directory_url) != bool(self.cell_id):
+            raise ValueError("Configure both the independent directory guard URL and cell ID.")
+        if directory_url and postgres_url(directory_url).database == postgres_url(self.database_url.get_secret_value()).database:
+            raise ValueError("Use a separate directory database name.")
         return self
 
     @classmethod
@@ -212,4 +219,6 @@ class Config(BaseModel):
                 environ.get("GRAFT_EVIDENCE_SIGNING_KEYS", "[]")
             ),
             evidence_export_directory=environ.get("GRAFT_EVIDENCE_EXPORT_DIRECTORY") or None,
+            directory_guard_database_url=environ.get("GRAFT_DIRECTORY_GUARD_DATABASE_URL", ""),
+            cell_id=environ.get("GRAFT_CELL_ID", ""),
         )

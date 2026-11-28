@@ -22,6 +22,7 @@ from services.api.cloudward import router as cloudward_router
 from services.api.config import Config
 from services.api.contracts import validate_request
 from services.api.database import Database, record_command
+from services.api.directory import Directory
 from services.api.fixtures import DEV_IDENTITIES, FIXTURE_ISSUER
 from services.api.reporting import EvidenceDatabase
 from services.api.session import COOKIE_NAME, SESSION_TTL, Tokens
@@ -189,9 +190,10 @@ def create_app(config: Config | None = None):
         settings = config if config is not None else Config.from_env()
         app.state.config = settings
         app.state.allow_test_host = config is not None
-        app.state.db = Database(settings)
-        app.state.reporter_db = EvidenceDatabase("graft_reporter", settings.reporter_database_url.get_secret_value())
-        app.state.attester_db = EvidenceDatabase("graft_attester", settings.attester_database_url.get_secret_value())
+        directory = Directory(settings.directory_guard_database_url.get_secret_value(), settings.cell_id)
+        app.state.db = Database(settings, directory)
+        app.state.reporter_db = EvidenceDatabase("graft_reporter", settings.reporter_database_url.get_secret_value(), directory)
+        app.state.attester_db = EvidenceDatabase("graft_attester", settings.attester_database_url.get_secret_value(), directory)
         app.state.tokens = Tokens(settings.session_secret.get_secret_value(),app.state.db,settings.identity_mode)
         try:
             app.state.db.verify_runtime_role()
@@ -200,6 +202,7 @@ def create_app(config: Config | None = None):
             app.state.reporter_db.close()
             app.state.attester_db.close()
             app.state.db.engine.dispose()
+            directory.close()
 
     app = FastAPI(
         title="Graft",
@@ -617,6 +620,14 @@ def create_app(config: Config | None = None):
     app.include_router(workflow_routes(_claims,_command,Payload,_idempotency_key))
     from services.api.evidence_routes import routes as evidence_routes
     app.include_router(evidence_routes(Payload, _command, _claims))
+    from services.api import offboarding
+
+    @app.post("/v1/tenant/offboarding", status_code=202)
+    def request_offboarding(request: Request, payload: Payload):
+        return _command(request, "Reason", payload, "/v1/tenant/offboarding", 202,
+                        lambda _, p: offboarding.authorize(request.app.state.config, p),
+                        lambda c, p, _: offboarding.request(c, p, payload))
+
     from services.api.week4_routes import routes
     app.include_router(routes(_claims,_command,Payload,_development_origin))
     return app

@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from domain import dsse
 from domain.artifacts import sha, store_blob
 from services.api.database import execute
+from services.api.directory import worker_directory
 from services.api.reporting import EvidenceDatabase
 from services.api.snapshots import PAYLOAD_TYPE, counts_for
 from services.worker.replay import validate_manifest
@@ -64,7 +65,7 @@ def main():
     args = parser.parse_args()
     key = load_key(os.environ["GRAFT_EVIDENCE_SIGNING_KEY_FILE"])
     directory = Path(os.environ["GRAFT_EVIDENCE_EXPORT_DIRECTORY"])
-    db = EvidenceDatabase("graft_signer", os.environ["GRAFT_EVIDENCE_SIGNER_DATABASE_URL"])
+    db = EvidenceDatabase("graft_signer", os.environ["GRAFT_EVIDENCE_SIGNER_DATABASE_URL"], worker_directory())
     try:
         print({"signed_snapshots": drain(db, args.tenant, directory, key, args.limit)})
     finally:

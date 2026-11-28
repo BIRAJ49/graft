@@ -13,6 +13,7 @@ from domain.artifacts import read_blob, store_blob
 from domain.commands import digest
 from services.api.config import postgres_url
 from services.api.database import execute, json_value
+from services.api.directory import worker_directory
 from services.api.fixtures import PRIMARY_TENANT
 from services.worker.fixtures import generate, git, SEED_PATHS
 from services.worker.replay import read_object, store, validate_manifest
@@ -20,8 +21,8 @@ from services.worker.workflow import permitted
 from adapters.recorded_publication import RecordedProvider, Conflict, LostResponse
 
 @contextmanager
-def tx(engine, tenant):
-    with engine.begin() as c:
+def tx(engine, tenant, epoch=None):
+    with worker_directory().guard(tenant, epoch), engine.begin() as c:
         c.exec_driver_sql("SET LOCAL ROLE graft_publisher")
         c.exec_driver_sql("SET LOCAL search_path TO graft,pg_catalog,pg_temp")
         execute(c,"SELECT set_config('graft.tenant_id',:t,true)",t=str(tenant))
@@ -99,7 +100,7 @@ def audit(c,tenant,action,resource):
 
 def reserve(engine,tenant,root,cid,repo,n,epoch=1):
     provider=RecordedProvider(root,tenant,repo)
-    with tx(engine,tenant) as c:
+    with tx(engine,tenant,epoch) as c:
         a=attempt_row(c,cid,repo,n)
         old=reserved(c,cid,repo,n)
         if old:return old["pr_id"]
@@ -206,7 +207,7 @@ def observe(c,tenant,root,provider,a,p,intent,remote):
 
 def advance(engine,tenant,root,cid,repo,n,epoch=1,lose_response=False,allow_write=True):
     provider=RecordedProvider(root,tenant,repo)
-    with tx(engine,tenant) as c:
+    with tx(engine,tenant,epoch if allow_write else None) as c:
         a=attempt_row(c,cid,repo,n);p=reserved(c,cid,repo,n)
         if not p or p["state"]=="abandoned":return None
         intent=read_object(root,p["manifest_digest"])

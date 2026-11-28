@@ -7,6 +7,7 @@ from uuid import UUID,uuid4
 from sqlalchemy import create_engine
 from services.api.config import postgres_url
 from services.api.database import execute
+from services.api.directory import worker_directory
 from services.worker.replay import read_object,replay,store
 from services.worker.protocol import admission,execute_fixture,consume
 from services.worker import shadow
@@ -18,7 +19,7 @@ DISCARDED = object()
 
 @contextmanager
 def tx(engine,tenant):
-    with engine.begin() as c:
+    with worker_directory().guard(tenant), engine.begin() as c:
         c.exec_driver_sql("SET LOCAL ROLE graft_worker")
         c.exec_driver_sql("SET LOCAL search_path TO graft,pg_catalog")
         execute(c,"SELECT set_config('graft.tenant_id',:tenant,true)",tenant=str(tenant))
