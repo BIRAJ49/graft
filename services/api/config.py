@@ -4,6 +4,7 @@ from os import environ
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, TypeAdapter, model_validator
 from sqlalchemy.engine import make_url
@@ -26,6 +27,28 @@ class CloudWardIdentity(BaseModel):
     tenant_id: UUID
     issuer: str = Field(min_length=1, max_length=512)
     subject: str = Field(min_length=1, max_length=255)
+
+
+class EvidenceAuthority(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: UUID
+    issuer: str = Field(max_length=512)
+    audience: str = Field(min_length=1, max_length=128)
+    jwks: dict
+
+    @model_validator(mode="after")
+    def validate_authority(self):
+        url = urlsplit(self.issuer)
+        keys = self.jwks.get("keys")
+        if (
+            url.scheme != "https" or not url.hostname or url.username or url.password
+            or url.fragment or url.query or self.audience.endswith("/")
+            or not isinstance(keys, list) or not 1 <= len(keys) <= 32
+            or any(not isinstance(key, dict) or "d" in key for key in keys)
+        ):
+            raise ValueError("Configure a pinned HTTPS issuer and bounded public verification keys.")
+        return self
 
 
 class Config(BaseModel):
@@ -59,6 +82,8 @@ class Config(BaseModel):
     release_signing_keys: dict[str,str] = Field(default_factory=dict)
     cloudward_read_key: SecretStr = Field(default=SecretStr(""))
     cloudward_identities: list[CloudWardIdentity] = Field(default_factory=list, max_length=1000)
+    reporter_database_url: SecretStr = SecretStr("")
+    evidence_authorities: list[EvidenceAuthority] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
     def validate_identity_mode(self):
@@ -101,6 +126,11 @@ class Config(BaseModel):
             users.add(identity)
             if tenants.setdefault(binding.workspace_id, binding.tenant_id) != binding.tenant_id:
                 raise ValueError("A CloudWard workspace can map to only one Graft tenant")
+        if self.reporter_database_url.get_secret_value():
+            postgres_url(self.reporter_database_url.get_secret_value())
+        authority_scopes = {(a.tenant_id, a.issuer, a.audience) for a in self.evidence_authorities}
+        if len(authority_scopes) != len(self.evidence_authorities):
+            raise ValueError("Evidence authority scopes must be unique.")
         return self
 
     @classmethod
@@ -136,5 +166,9 @@ class Config(BaseModel):
             cloudward_read_key=environ.get("GRAFT_CLOUDWARD_READ_KEY", ""),
             cloudward_identities=identities.validate_json(
                 environ.get("GRAFT_CLOUDWARD_IDENTITIES", "[]")
+            ),
+            reporter_database_url=environ.get("GRAFT_REPORTER_DATABASE_URL", ""),
+            evidence_authorities=TypeAdapter(list[EvidenceAuthority]).validate_json(
+                environ.get("GRAFT_EVIDENCE_AUTHORITIES", "[]")
             ),
         )

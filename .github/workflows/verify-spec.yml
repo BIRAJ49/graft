@@ -75,6 +75,8 @@ jobs:
           GRANT graft_approver TO graft_local_approver;
           CREATE ROLE graft_local_publisher LOGIN PASSWORD 'local-publisher-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           GRANT graft_publisher TO graft_local_publisher;
+          CREATE ROLE graft_local_reporter LOGIN PASSWORD 'local-reporter-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_reporter TO graft_local_reporter;
           SQL
         env:
           GRAFT_ENVIRONMENT: development
@@ -96,6 +98,7 @@ jobs:
           GRAFT_WORKER_DATABASE_URL: postgres://graft_preview:local-worker-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_APPROVER_DATABASE_URL: postgres://graft_local_approver:local-approval-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_PUBLISHER_DATABASE_URL: postgres://graft_local_publisher:local-publisher-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_REPORTER_DATABASE_URL: postgres://graft_local_reporter:local-reporter-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_SESSION_SECRET: graft-ci-local-fixtures-only-session-key
           GRAFT_GITHUB_MODE: recorded
           GRAFT_GITHUB_WEBHOOK_SECRET: recorded-fixture-webhook-not-production
