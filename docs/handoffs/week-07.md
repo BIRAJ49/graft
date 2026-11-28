@@ -8,7 +8,7 @@ Run the projector from a separate login granted `graft_projector` using `python 
 
 Run `uv run --frozen pytest services/api/tests/test_reporting.py` for reporter token tests. A migrated and seeded test cell with dedicated API and reporter logins also exercises canonical replay, conflict, heartbeat, and reporter rotation.
 
-The Kubernetes reporter uses a read-only, namespace-scoped kube context that can get the Service and list Pods and EndpointSlices. Mount the Graft-audience projected token separately from the Kubernetes API credentials. Use an owner-controlled persistent volume for the outbox and one scheduled process per workload and reporter generation.
+The Kubernetes reporter uses a read-only, namespace-scoped kube context that can get the Service and list Pods and EndpointSlices. Mount a Graft-audience projected token with a 600-second lifetime separately from the Kubernetes API credentials. Use an owner-controlled persistent volume for the outbox and one scheduled process per workload and reporter generation.
 
 ```sh
 python -m services.reporter.kubernetes \
