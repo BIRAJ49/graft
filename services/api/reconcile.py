@@ -1,8 +1,10 @@
 """Bounded GitHub reconciliation command using only the dedicated ingress login."""
 import argparse
 from uuid import uuid4
+from domain.commands import Problem
 from services.api.config import Config
 from services.api.database import execute
+from services.api.directory import Directory
 from services.api.github_integration import engine,verify_role,promote
 from adapters import github
 
@@ -55,6 +57,7 @@ def reconcile_one(e,config,tenant,installation):
 
 def drain(config,limit=100):
     e=engine(config)
+    directory=Directory(config.directory_guard_database_url.get_secret_value(),config.cell_id)
     try:
         verify_role(e)
         with e.begin() as c:
@@ -64,11 +67,21 @@ def drain(config,limit=100):
         count=0
         for route in routes:
             i=route["installation_id"]; tenant=route["tenant_id"]
-            promote(e,i)
-            while count<limit and reconcile_one(e,config,tenant,i):count+=1
+            try:
+                promote(e,i,directory)
+                while count<limit:
+                    with directory.guard(tenant):
+                        if not reconcile_one(e,config,tenant,i):
+                            break
+                    count+=1
+            except Problem as error:
+                if error.code!="cell_fenced":
+                    raise
             if count>=limit:break
         return count
-    finally:e.dispose()
+    finally:
+        directory.close()
+        e.dispose()
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

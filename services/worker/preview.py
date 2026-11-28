@@ -12,6 +12,7 @@ from sqlalchemy import create_engine
 from domain.commands import digest
 from services.api.config import ROOT, postgres_url
 from services.api.database import execute, json_value
+from services.api.directory import worker_directory
 from services.api.fixtures import PRIMARY_TENANT
 from services.worker.approval import bundle
 from services.worker.fixtures import SEED_PATHS
@@ -21,7 +22,7 @@ from services.worker.replay import read_object, replay, store, validate_manifest
 
 @contextmanager
 def transaction(engine):
-    with engine.begin() as conn:
+    with worker_directory().guard(PRIMARY_TENANT), engine.begin() as conn:
         conn.exec_driver_sql("SET LOCAL ROLE graft_worker")
         conn.exec_driver_sql("SET LOCAL search_path TO graft, pg_catalog, pg_temp")
         execute(
