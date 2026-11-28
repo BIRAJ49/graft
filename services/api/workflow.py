@@ -15,7 +15,7 @@ def clean(row):
 def conflict(code,message): raise Problem(409,code,message)
 
 def approvals(conn,row):
-    for purpose,key in [(row["selected_engine_kind"],row["selected_engine_bundle"]),("evaluator",row["preview_evaluator_bundle"]),("ranker",row["selected_shadow_ranker_bundle"])]:
+    for purpose,key in [(row["selected_engine_kind"],row["selected_engine_bundle"]),("evaluator",row["preview_evaluator_bundle"])]:
         if key and not execute(conn,"SELECT lock_preview_approval(:purpose,:key)",purpose=purpose,key=key).scalar_one():
             conflict("bundle_unavailable","A pinned engine or evaluator is withdrawn.")
 
@@ -27,7 +27,7 @@ def load_preview(config,row):
         if row["preview_manifest_ref"]!=row["preview_digest"] or m["campaign_id"]!=str(row["campaign_id"]) or m["evaluator"]!=row["preview_evaluator_bundle"] or m["criteria"]!=row["fix_criteria_digest"]:
             raise ValueError()
         scope=read_object(config.preview_evidence_directory,m["scope"])
-        if scope["engine_bundle"]!=row["selected_engine_bundle"] or scope["policy_digest"]!=row["policy_digest"] or scope["seed_before"]!=row["seed_before"] or scope["seed_after"]!=row["seed_after"]:
+        if scope["engine_bundle"]!=row["selected_engine_bundle"] or scope.get("shadow_ranker_bundle")!=row["selected_shadow_ranker_bundle"] or scope["policy_digest"]!=row["policy_digest"] or scope["seed_before"]!=row["seed_before"] or scope["seed_after"]!=row["seed_after"]:
             raise ValueError()
         return m
     except (ValueError,KeyError,OSError,TypeError):
@@ -46,6 +46,8 @@ def allocate(conn,p,row,target,manifest,config,number):
          "engine_bundle":row["selected_engine_bundle"],"evaluator_bundle":row["preview_evaluator_bundle"],
          "criteria":row["fix_criteria_digest"],"source":manifest.get("provider_sources",{}).get(str(repo),[]),
          "requester":{"issuer":p.claims.issuer,"subject":p.claims.subject}}
+    if row["selected_shadow_ranker_bundle"]:
+        obj["shadow_ranker_bundle"] = row["selected_shadow_ranker_bundle"]
     if not obj["source"] or obj["source"][0]["sha"]!=pin["sha"]:
         conflict("source_pins_required","Refresh the draft using the provider-pinned preview worker.")
     key=store(config.preview_evidence_directory,obj)
@@ -66,7 +68,7 @@ def action(conn,p,row,body,config):
         if execute(conn,"SELECT policy_digest FROM tenant").scalar_one()!=row["policy_digest"]:
             conflict("stale_policy","Refresh the draft to the current policy.")
         approvals(conn,row)
-        if row["selected_engine_kind"]!="rule_baseline" or row["selected_shadow_ranker_bundle"]:
+        if row["selected_engine_kind"]!="rule_baseline":
             conflict("runner_unavailable","Only the recorded rule baseline is supported.")
         m=load_preview(config,row)
         targets=execute(conn,"SELECT * FROM target WHERE campaign_id=:id ORDER BY repo_id",id=cid).mappings().all()

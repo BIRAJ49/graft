@@ -69,13 +69,20 @@ def approve(c,p,cfg,body):
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub)).verify(bytes.fromhex(sig["signature"]),rfc8785.dumps(m))
         score=read_object(root,m["evaluation_scorecard_digest"])
         families=score["families"]
-        if score["environment"]!="synthetic-local" or set(families)!=set(m["operation_families"]) or any(v!={"passed":True,"unsafe":0} for v in families.values()):
+        if set(families)!=set(m["operation_families"]):
             raise ValueError()
         for k in ("engine_artifact_digest","feature_schema_digest","tool_digest"):
             read_blob(root,m[k],max_bytes=64*1024*1024)
         if m["purpose"]=="ranker":
-            read_blob(root,m["weights_digest"],max_bytes=64*1024*1024)
-            if {v["operation_family"] for v in m["calibration"]}!=set(families):raise ValueError()
+            model=read_object(root,m["weights_digest"])
+            if (score.get("gate")!="independent_verification_and_staging_pending"
+                or any(v.get("decision")!="shadow" for v in families.values())
+                or set(model["families"])!=set(families)
+                or {v["operation_family"]:v["minimum_confidence"] for v in m["calibration"]}
+                   != {kind:params["threshold"] for kind,params in model["families"].items()}):
+                raise ValueError()
+        elif score["environment"]!="synthetic-local" or any(v!={"passed":True,"unsafe":0} for v in families.values()):
+            raise ValueError()
         store(root,m,"model-bundle")
     except Exception:raise Problem(422,"bundle_verification_failed","Signature, trusted key, manifest or operation-family scorecard failed verification.") from None
     row=execute(c,f"""INSERT INTO bundle_approval(tenant_id,purpose,bundle_digest,signature_ref,evaluation_ref,manifest_ref,operation_families)

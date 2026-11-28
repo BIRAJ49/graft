@@ -166,7 +166,6 @@ def validate_snapshot(snap, result, output):
         set(selection["paths"]) != set(SEED_PATHS)
         or selection.get("hunks")
         or selection.get("requested_fix_criteria")
-        or row["selected_shadow_ranker_bundle"]
     ):
         raise ValueError("Unsupported fixture selection")
     if (
@@ -328,6 +327,8 @@ def publish(engine, snap, result, output):
     )
     if row["predecessor_id"]:
         scope["predecessor_id"] = str(row["predecessor_id"])
+    if row["selected_shadow_ranker_bundle"]:
+        scope["shadow_ranker_bundle"] = row["selected_shadow_ranker_bundle"]
     manifest["scope"] = store(output, scope, "scope-manifest")
     manifest["target_revisions"] = [
         dict(

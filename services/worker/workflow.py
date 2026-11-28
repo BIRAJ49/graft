@@ -9,6 +9,7 @@ from services.api.config import postgres_url
 from services.api.database import execute
 from services.worker.replay import read_object,replay,store
 from services.worker.protocol import admission,execute_fixture,consume
+from services.worker import shadow
 from domain.commands import digest
 from services.api.fixtures import PRIMARY_TENANT
 
@@ -161,7 +162,6 @@ def finish(engine,tenant,root,job,inputs,out):
         val=read_object(root,out["artifacts"]["validation"])
         if val["edit_plan"]!=out["artifacts"]["plan"] or not val["scope_complete"] or any(x["result"]!="passed" for x in val["checks"]):raise ValueError("Invalid ready result")
         if not any(p["request"]["stage"]=="assess" and p["response"]["payload"].get("output_manifest")==out.get("assessment") for p in out["messages"]):raise ValueError("Missing assessment binding")
-    receipt=store(root,{"environment":"synthetic-local","input":job["payload"]["input_digest"],"job_id":str(job["job_id"]),"lease_token":str(job["lease_token"]),"result":out})
     with tx(engine,tenant) as c:
         execute(c,"SELECT campaign_id FROM campaign WHERE campaign_id=:id FOR UPDATE",id=inputs["campaign_id"])
         valid=execute(c,"SELECT 1 FROM work_item WHERE job_id=:id AND lease_token=:token AND state='leased' AND lease_until>clock_timestamp() AND deadline_at>clock_timestamp() FOR UPDATE",id=job["job_id"],token=job["lease_token"]).scalar_one_or_none()
@@ -169,6 +169,11 @@ def finish(engine,tenant,root,job,inputs,out):
         keys=dict(cid=inputs["campaign_id"],repo=inputs["repo_id"],n=inputs["attempt"])
         a=execute(c,"SELECT input_manifest,is_current,state FROM attempt WHERE campaign_id=:cid AND repo_id=:repo AND attempt_no=:n FOR UPDATE",**keys).mappings().one()
         if not a["is_current"] or a["input_manifest"]!=job["payload"]["input_digest"] or a["state"]!="verifying":return False
+        receipt_body={"environment":"synthetic-local","input":job["payload"]["input_digest"],"job_id":str(job["job_id"]),"lease_token":str(job["lease_token"]),"result":out}
+        shadow_result = shadow.record(c, root, inputs, out)
+        if shadow_result is not None:
+            receipt_body["shadow_trial"] = shadow_result
+        receipt = store(root, receipt_body)
         for kind,key in out["artifacts"].items():
             execute(c,"""INSERT INTO attempt_artifact(tenant_id,campaign_id,repo_id,attempt_no,kind,digest,object_ref)
               VALUES (:tenant,:cid,:repo,:n,:kind,CAST(:key AS graft.sha256_digest),CAST(:key AS text)) ON CONFLICT DO NOTHING""",tenant=tenant,kind=kind,key=key,**keys)
