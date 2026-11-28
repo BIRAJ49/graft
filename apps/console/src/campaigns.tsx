@@ -13,6 +13,7 @@ import {
 } from './api'
 import { ErrorBox, Loading, PageHead, Pill, fmt, short } from './ui'
 import { CampaignActions,AttemptHistory } from './workflow'
+import { SignedEvidence, WorkloadEvidence } from './evidence'
 
 function previewLabel(c: Schema<'CampaignSummary'> | Schema<'Campaign'>) {
   return c.preview_ready
@@ -710,7 +711,7 @@ export function Detail({ session }: { session: Session }) {
     queryKey: ['campaign', id],
     queryFn: () => get('/v1/campaigns/{id}', { id }),
     refetchInterval: (q) =>
-      q.state.data?.preview_ready || q.state.data?.preview_state === 'failed'
+      q.state.data?.state !== 'closed' && (q.state.data?.preview_ready || q.state.data?.preview_state === 'failed')
         ? false
         : 3000,
   })
@@ -772,6 +773,9 @@ export function Detail({ session }: { session: Session }) {
           )}
       </PageHead>
       <CampaignActions campaign={d} session={session} manage={managed || (d.view==='seed' && d.can_edit===true)}/>
+      {d.view === 'seed' && d.scope_digest && (
+        <SignedEvidence campaign={id} revision={d.revision} captureAllowed={managed && canDraft(session)} />
+      )}
       {d.preview_state === 'failed' && (
         <ErrorBox
           error={
@@ -925,10 +929,8 @@ function TargetCard({
         </div>
       )}
       {t.workloads.map((w) => (
-        <div className="gaprow" key={w.workload_id}>
-          Workload {short(w.workload_id)} · {w.environment} · {w.workload_state}
-          <Pill value={w.status} />
-        </div>
+        <WorkloadEvidence key={w.workload_id} campaign={id} repo={t.repo_id} workload={w}
+          assessments={!!digest && t.current_attempt !== undefined} />
       ))}
       <div className="artifactbuttons">
         {digest && t.decision_evidence.artifacts.index && (

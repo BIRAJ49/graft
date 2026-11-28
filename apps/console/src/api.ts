@@ -145,7 +145,8 @@ export function sameOriginDownload(url: string, origin: string) {
   try {
     const link = new URL(url, origin)
     return link.origin === origin &&
-      (link.pathname.startsWith('/dev/preview-download/') || link.pathname.startsWith('/dev/attempt-download/'))
+      ['/dev/preview-download/', '/dev/attempt-download/', '/dev/assessment-download/', '/v1/evidence/downloads/']
+        .some((prefix) => link.pathname.startsWith(prefix))
       ? link.href
       : undefined
   } catch {
