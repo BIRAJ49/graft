@@ -75,6 +75,7 @@ def read_inventory(conn, campaign):
                'assessment_refs',coalesce(eligible.refs,'[]'::jsonb)
             )) AS item, e.repo_id, e.workload_id
             FROM current_workload_evidence e
+            JOIN target_workload w USING (tenant_id,campaign_id,repo_id,workload_id)
             JOIN campaign_scope s USING (tenant_id,campaign_id)
             LEFT JOIN LATERAL (
                 SELECT jsonb_agg(DISTINCT checked.evidence_ref ORDER BY checked.evidence_ref) AS refs
@@ -85,8 +86,8 @@ def read_inventory(conn, campaign):
                       =(a.tenant_id,a.repo_id,a.provenance_ref)
                     JOIN trusted_builder t ON (t.tenant_id,t.repo_id,t.builder_id)=(b.tenant_id,b.repo_id,b.builder_id)
                     WHERE (a.tenant_id,a.campaign_id,a.repo_id)=(e.tenant_id,e.campaign_id,e.repo_id)
-                      AND a.artifact_digest=image.digest AND a.module_name=e.frozen_module
-                      AND a.build_profile=e.frozen_profile AND a.evaluator_bundle=s.evaluator_bundle
+                      AND a.artifact_digest=image.digest AND a.module_name=w.frozen_module
+                      AND a.build_profile=w.frozen_profile AND a.evaluator_bundle=s.evaluator_bundle
                       AND a.fix_criteria_digest=s.fix_criteria_digest
                       AND (b.artifact_digest,b.built_sha,b.module_name,b.build_profile,b.packaged_output_digest,b.dependency_manifest)
                           =(a.artifact_digest,a.built_sha,a.module_name,a.build_profile,a.packaged_output_digest,a.dependency_manifest)
