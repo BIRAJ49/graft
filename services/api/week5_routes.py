@@ -65,7 +65,7 @@ def routes(_claims,_command,Payload,_idempotency_key):
     @r.post("/v1/engine-bundles",status_code=201)
     def approve_bundle(request:Request,payload:Payload):
         p=bundles.operator(request);key=_idempotency_key(request);validate_request("ApproveBundle",payload)
-        with bundles.transaction(request.app.state.config,p) as c:
+        with bundles.transaction(request.app.state.config,p,request.app.state.db.directory) as c:
             status,response=__import__("services.api.database",fromlist=["record_command"]).record_command(c,p,key,"POST","/v1/engine-bundles",payload,201,
                 lambda:bundles.approve(c,p,request.app.state.config,payload))
         return JSONResponse(response,status_code=status)
@@ -74,7 +74,7 @@ def routes(_claims,_command,Payload,_idempotency_key):
     def withdraw_bundle(request:Request,purpose:Literal["rule_baseline","ranker","evaluator"],digest:Annotated[str,Path(pattern="^sha256:[0-9a-f]{64}$")],payload:Payload):
         p=bundles.operator(request);idem=_idempotency_key(request);validate_request("WithdrawBundle",payload)
         from services.api.database import record_command
-        with bundles.transaction(request.app.state.config,p) as c:
+        with bundles.transaction(request.app.state.config,p,request.app.state.db.directory) as c:
             status,response=record_command(c,p,idem,"POST",f"/v1/engine-bundles/{purpose}/{digest}/withdrawal",payload,200,
                 lambda:bundles.withdraw(c,p,purpose,digest,payload))
         return JSONResponse(response,status_code=status)

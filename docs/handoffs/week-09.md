@@ -4,7 +4,7 @@
 
 Migrate the tenant cell and the independent directory database. The directory is authoritative for each tenant's cell ID, increasing writer epoch, and deletion tombstone. Enroll a route before serving a tenant. Configure `GRAFT_CELL_ID` and `GRAFT_DIRECTORY_GUARD_DATABASE_URL` with a dedicated login that can assume only `graft_directory_guard`. Set them consistently on the HTTP API, verification workers, evidence projector, signer and publication broker.
 
-The guard holds a directory share lock through authorized cell operations. Promotion and offboarding obtain an exclusive lock before changing ownership. A recorded publisher also supplies its configured epoch. Restore the cell away from traffic and consult the live directory before admitting requests. Keep independent directory backups outside cell restore procedures.
+The guard holds a directory share lock through authorized cell operations. Signed GitHub deliveries for enrolled installations and release-catalog writes use the same fence. Promotion and offboarding obtain an exclusive lock before changing ownership. A recorded publisher also supplies its configured epoch. Restore the cell away from traffic and consult the live directory before admitting requests. Keep independent directory backups outside cell restore procedures.
 
 Run `psql -X -v ON_ERROR_STOP=1 "$GRAFT_DIRECTORY_MIGRATION_URL" -f docs/contracts/directory-ops-cases.sql` in a disposable directory to check promotion, stale writers, tombstones and idempotent retry.
 

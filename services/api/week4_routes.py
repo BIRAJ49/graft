@@ -165,7 +165,7 @@ def routes(_claims,_command,Payload,_development_origin):
         with db(r).transaction(claim,write=True) as (c,p):
             p.require_admin(recent=True); github_integration.enroll(c,p,cfg(r),verified)
         e=github_integration.engine(cfg(r))
-        try: github_integration.verify_role(e);github_integration.promote(e,installation_id)
+        try: github_integration.verify_role(e);github_integration.promote(e,installation_id,r.app.state.db.directory)
         finally: e.dispose()
         return RedirectResponse("/settings/integrations?status=connected",303)
     @router.post("/v1/integrations/github/events",status_code=202)
@@ -177,5 +177,5 @@ def routes(_claims,_command,Payload,_development_origin):
             if len(raw)+len(chunk)>1024*1024: raise Problem(413,"body_too_large","Webhook too large.")
             raw.extend(chunk)
         from starlette.concurrency import run_in_threadpool
-        return await run_in_threadpool(github_integration.receive,cfg(r),bytes(raw),r.headers.get("X-Hub-Signature-256"),d,event)
+        return await run_in_threadpool(github_integration.receive,cfg(r),bytes(raw),r.headers.get("X-Hub-Signature-256"),d,event,r.app.state.db.directory)
     return router

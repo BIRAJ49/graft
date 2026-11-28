@@ -1,6 +1,6 @@
 """Tenant catalog and separate release-operator approval boundary."""
 import json
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from types import SimpleNamespace
 from uuid import UUID
 from sqlalchemy import create_engine
@@ -38,10 +38,11 @@ def operator(request):
     return SimpleNamespace(tenant_id=tenant,actor=digest([cfg.release_operator_issuer,sub]))
 
 @contextmanager
-def transaction(cfg,p):
+def transaction(cfg,p,directory=None):
     e=create_engine(postgres_url(cfg.release_operator_database_url.get_secret_value()))
     try:
-        with e.begin() as c:
+        fence = directory.guard(p.tenant_id) if directory is not None else nullcontext()
+        with fence, e.begin() as c:
             safe=execute(c,"""SELECT NOT(rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication)
               AND pg_has_role(current_user,'graft_approver','MEMBER')
               AND NOT pg_has_role(current_user,'graft_command','MEMBER')

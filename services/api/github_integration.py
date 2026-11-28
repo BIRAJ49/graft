@@ -1,5 +1,6 @@
 """Verified installation enrollment and durable signed webhook receipts."""
 import hashlib,hmac,json
+from contextlib import contextmanager
 from datetime import UTC,datetime,timedelta
 from uuid import uuid4
 from sqlalchemy import create_engine
@@ -63,9 +64,24 @@ def validate_event(event,body):
             raise Problem(422,"invalid_event","Repository identity required.")
     return i
 
-def promote(e,i):
+@contextmanager
+def routed_delivery(engine, installation, directory):
+    if directory is not None and directory.engine is not None:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("SET LOCAL ROLE graft_quarantine")
+            tenant = execute(conn, """
+                SELECT tenant_id FROM graft_internal.installation_route WHERE installation_id=:id
+            """, id=installation).scalar_one_or_none()
+        if tenant is not None:
+            with directory.guard(tenant):
+                yield True
+            return
+    yield False
+
+
+def promote(e,i,directory=None):
     """Atomic receipt+outbox transfer; unknown installations remain quarantined."""
-    with e.begin() as c:
+    with routed_delivery(e,i,directory), e.begin() as c:
         c.exec_driver_sql("SET LOCAL ROLE graft_quarantine")
         route=execute(c,"SELECT * FROM graft_internal.installation_route WHERE installation_id=:i",i=i).mappings().one_or_none()
         if not route: return
@@ -101,7 +117,7 @@ def promote(e,i):
             c.exec_driver_sql("SET LOCAL ROLE graft_quarantine")
             execute(c,"UPDATE graft_internal.inbound_quarantine SET promoted_at=now() WHERE delivery_id=:d",d=r["delivery_id"])
 
-def receive(config,raw,signature,delivery,event):
+def receive(config,raw,signature,delivery,event,directory=None):
     expected="sha256="+hmac.new(config.github_webhook_secret.get_secret_value().encode(),raw,hashlib.sha256).hexdigest()
     if config.github_mode=="disabled" or not hmac.compare_digest((signature or "").encode(),expected.encode()): raise Problem(401,"invalid_signature","Invalid webhook signature.")
     try:
@@ -112,13 +128,14 @@ def receive(config,raw,signature,delivery,event):
     e=engine(config)
     try:
         verify_role(e)
-        with e.begin() as c:
-            c.exec_driver_sql("SET LOCAL ROLE graft_quarantine")
-            execute(c,"DELETE FROM graft_internal.inbound_quarantine WHERE promoted_at IS NULL AND received_at<=now()-interval '7 days'")
-            execute(c,"""INSERT INTO graft_internal.inbound_quarantine(delivery_id,installation_id,payload_digest,payload_ref,event_name,raw_body)
-                VALUES (:d,:i,:key,:ref,:event,:body) ON CONFLICT DO NOTHING""",d=delivery,i=i,key=key,ref="quarantine:"+delivery,event=event,body=raw)
-            row=execute(c,"SELECT installation_id,payload_digest,event_name FROM graft_internal.inbound_quarantine WHERE delivery_id=:d",d=delivery).mappings().one()
-            if row["installation_id"]!=i or row["payload_digest"]!=key or row["event_name"]!=event: raise Problem(409,"delivery_conflict","Delivery identity was reused with different content.")
-        promote(e,i)
+        with routed_delivery(e,i,directory) as guarded:
+            with e.begin() as c:
+                c.exec_driver_sql("SET LOCAL ROLE graft_quarantine")
+                execute(c,"DELETE FROM graft_internal.inbound_quarantine WHERE promoted_at IS NULL AND received_at<=now()-interval '7 days'")
+                execute(c,"""INSERT INTO graft_internal.inbound_quarantine(delivery_id,installation_id,payload_digest,payload_ref,event_name,raw_body)
+                    VALUES (:d,:i,:key,:ref,:event,:body) ON CONFLICT DO NOTHING""",d=delivery,i=i,key=key,ref="quarantine:"+delivery,event=event,body=raw)
+                row=execute(c,"SELECT installation_id,payload_digest,event_name FROM graft_internal.inbound_quarantine WHERE delivery_id=:d",d=delivery).mappings().one()
+                if row["installation_id"]!=i or row["payload_digest"]!=key or row["event_name"]!=event: raise Problem(409,"delivery_conflict","Delivery identity was reused with different content.")
+            promote(e,i,None if guarded else directory)
     finally: e.dispose()
     return {"delivery_id":delivery}
