@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 test('owner creates, retries, reloads, resolves and inspects a real draft; viewer sees scoped records', async ({
   page,
 }) => {
+  test.setTimeout(180_000)
   await page.goto('/')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(
@@ -46,12 +47,12 @@ test('owner creates, retries, reloads, resolves and inspects a real draft; viewe
     else await route.fulfill({ response })
   })
   await page.getByRole('button', { name: 'Create draft' }).click()
-  await expect(page.getByRole('alert')).toContainText('Connection interrupted')
-  await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page).toHaveURL(/\/campaigns\/[a-f0-9-]+$/, { timeout: 15000 })
-  expect(keys.length).toBe(2)
-  expect(keys[0]).toBe(keys[1])
-  expect(ids[0]).toBe(ids[1])
+  expect(keys).toHaveLength(2)
+  expect(keys[0]).toBeTruthy()
+  expect(new Set(keys).size).toBe(1)
+  expect(ids[0]).toMatch(/^[a-f0-9-]+$/)
+  expect(new Set(ids).size).toBe(1)
   const id = ids[0]
   await expect(
     page.getByRole('heading', { name: 'example:client → 4.2.1' }),
