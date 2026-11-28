@@ -60,14 +60,22 @@ def env(config,tmp_path):
             yield c,w,pub,root,result
     finally:w.dispose();pub.dispose()
 
-def activate(env,checks=True,mapped_only=False):
+def activate(env,checks=True,enrolled_workload=False):
     c,w,pub,root,result=env
     body,csrf=prepare_draft(c,result,root)
     body["scope"]=[x for x in body["scope"] if x["repo_id"]==102]
-    if mapped_only:
+    if enrolled_workload:
+        name = f"orders-rollout-{uuid4()}"
+        workload = _expect(c.post("/v1/workloads", headers=_login(c, "admin"), json={
+            "repo_id": 102, "service": name, "environment": "staging", "reporter_identity": "demo-orders",
+            "max_age_seconds": 600, "reporter_issuer": FIXTURE_ISSUER, "build_module": "billing",
+            "build_profile_digest": result["profile"],
+        }), 201, "Workload")
+        body["scope"][0]["workload_ids"] = [workload["id"]]
         body["scope"][0]["expected_workloads"] = [
-            item for item in body["scope"][0]["expected_workloads"] if item.get("workload_id")
+            {"inventory_key": name, "environment": workload["environment"], "workload_id": workload["id"]},
         ]
+        csrf = _login(c)["X-CSRF-Token"]
     if checks:
         body["scope"][0]["required_checks"]=[{"name":"build","provider_app_id":42,"source":"github_app","contexts":["head","merge_group","merge_result"]}]
     h={"X-CSRF-Token":csrf,"Idempotency-Key":str(uuid4())}

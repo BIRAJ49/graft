@@ -14,7 +14,7 @@ from domain import dsse
 from domain.commands import digest
 from services.api.builders import PAYLOAD_TYPE
 from services.api.config import BuilderTrust, EvidenceAuthority, EvidenceSigningKey, postgres_url
-from services.api.fixtures import FIXTURE_ISSUER, ORDERS_WORKLOAD, PRIMARY_TENANT
+from services.api.fixtures import FIXTURE_ISSUER, PRIMARY_TENANT
 from services.api.reporting import EvidenceDatabase
 from services.api.tests.helpers import _expect, _login
 from services.api.tests.test_week6 import activate, env  # noqa: F401
@@ -30,7 +30,9 @@ def test_merge_attestation_canary_rollback_and_immutable_export(env):
     if not all([reporter_url, attester_url, projector_url, signer_url]):
         pytest.skip("Requires separate reporter, attester, projector and signer identities")
     client, _, publisher, root, result = env
-    campaign, path = activate(env, checks=False, mapped_only=True)
+    campaign, path = activate(env, checks=False, enrolled_workload=True)
+    target = _expect(client.get(path + "/targets"), 200)["items"][0]
+    workload = target["workloads"][0]["workload_id"]
     assert publication.reserve(publisher, PRIMARY_TENANT, root, campaign, 102, 1)
     assert publication.advance(publisher, PRIMARY_TENANT, root, campaign, 102, 1) == "open"
     attempt = _expect(client.get(path + "/targets/102/attempts/1"), 200)["pull_request"]
@@ -79,13 +81,13 @@ def test_merge_attestation_canary_rollback_and_immutable_export(env):
 
     def status():
         target = next(row for row in _expect(client.get(path + "/targets"), 200)["items"] if row["repo_id"] == 102)
-        return next(row["status"] for row in target["workloads"] if row["workload_id"] == str(ORDERS_WORKLOAD))
+        return next(row["status"] for row in target["workloads"] if row["workload_id"] == workload)
 
     def observe(revision, digests, expected):
         body = {"generation": 1, "revision": revision, "observed_at": datetime.now(UTC).isoformat(),
                 "observability": "complete", "active_artifact_digests": digests, "evidence_ref": "synthetic:serving"}
-        _expect(client.post(f"/v1/workloads/{ORDERS_WORKLOAD}/observations",
-                            headers=bearer("reporter", ORDERS_WORKLOAD, "demo-orders", "/1"), json=body), 201)
+        _expect(client.post(f"/v1/workloads/{workload}/observations",
+                            headers=bearer("reporter", workload, "demo-orders", "/1"), json=body), 201)
         assert evidence.drain(projector, PRIMARY_TENANT, recorded_root=root) >= 1
         assert status() == expected
 
@@ -110,6 +112,10 @@ def test_merge_attestation_canary_rollback_and_immutable_export(env):
                                 json={"repo_id": 102, "builder_id": builder, "envelope": envelope}), 201)
         assert evidence.drain(projector, PRIMARY_TENANT, recorded_root=root) >= 2
         tenant_owner = _login(client)
+        checks = _expect(client.get(path + f"/targets/102/workloads/{workload}/assessments"), 200)["items"]
+        assert {check["artifact_digest"]: check["result"] for check in checks} == {
+            images[0]: "absent", images[1]: "present",
+        }
         assert status() == "unknown"
         old, fixed = images
         observe(10001, [old], "pending")
