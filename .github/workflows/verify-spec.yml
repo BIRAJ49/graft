@@ -1,0 +1,117 @@
+name: Verify Graft contracts and local acceptance
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: graft_ci
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: graft_arch_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U graft_ci -d graft_arch_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: uv.lock
+      - run: python -m pip install uv==0.9.26
+      - run: uv sync --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix apps/console
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install the fixture Maven release
+        run: |
+          archive=apache-maven-3.10.2-bin.tar.gz
+          curl --fail --silent --show-error --retry 3 --max-time 90 -o "$RUNNER_TEMP/$archive" \
+            "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"
+          printf '%s  %s\n' 57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119 "$RUNNER_TEMP/$archive" | sha512sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          printf 'MAVEN=%s\nJAVA=%s\n' "$RUNNER_TEMP/apache-maven-3.10.2/bin/mvn" "$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+      - run: npx --prefix apps/console playwright install --with-deps chromium
+      - name: Validate API, manifests, roadmap, schema and coverage cases
+        run: |
+          createdb --maintenance-db="$GRAFT_SPEC_DATABASE" graft_directory_test
+          make verify-spec PYTHON=.venv/bin/python
+        env:
+          GRAFT_SPEC_DATABASE: postgres://graft_ci:local-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_arch_test
+          GRAFT_SPEC_DIRECTORY_DATABASE: postgres://graft_ci:local-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_directory_test
+      - name: Migrate separate databases and provision limited fixture roles
+        run: |
+          createdb --maintenance-db="$GRAFT_SPEC_DATABASE" graft_api_test
+          createdb --maintenance-db="$GRAFT_SPEC_DATABASE" graft_api_directory_test
+          psql -X -v ON_ERROR_STOP=1 "$GRAFT_MIGRATION_DATABASE_URL" -c "CREATE ROLE graft_app LOGIN PASSWORD 'local-api-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
+          .venv/bin/python -m services.api.cli bootstrap
+          psql -X -v ON_ERROR_STOP=1 "$GRAFT_MIGRATION_DATABASE_URL" <<'SQL'
+          CREATE ROLE graft_preview LOGIN PASSWORD 'local-worker-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          CREATE ROLE graft_local_approver LOGIN PASSWORD 'local-approval-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          CREATE ROLE graft_local_ingress LOGIN PASSWORD 'local-ingress-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_ingress,graft_quarantine TO graft_local_ingress;
+          GRANT graft_worker TO graft_preview;
+          GRANT graft_approver TO graft_local_approver;
+          CREATE ROLE graft_local_publisher LOGIN PASSWORD 'local-publisher-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_publisher TO graft_local_publisher;
+          SQL
+        env:
+          GRAFT_ENVIRONMENT: development
+          GRAFT_SPEC_DATABASE: postgres://graft_ci:local-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_arch_test
+          GRAFT_MIGRATION_DATABASE_URL: postgres://graft_ci:local-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_DIRECTORY_MIGRATION_URL: postgres://graft_ci:local-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_directory_test
+      - name: Replay Maven fixtures and verify the API and console in Chromium
+        run: |
+          export GRAFT_EVIDENCE_DIRECTORY="$RUNNER_TEMP/graft-evidence"
+          export GRAFT_PREVIEW_EVIDENCE_DIRECTORY="$GRAFT_EVIDENCE_DIRECTORY"
+          export GRAFT_REPLAY_RESULT="$GRAFT_EVIDENCE_DIRECTORY/result.json"
+          make week2-enroll week2-gate PYTHON=.venv/bin/python EVIDENCE="$GRAFT_EVIDENCE_DIRECTORY"
+          make week6-gate PYTHON=.venv/bin/python EVIDENCE="$GRAFT_EVIDENCE_DIRECTORY"
+        env:
+          GRAFT_ENVIRONMENT: development
+          GRAFT_IDENTITY_MODE: development
+          GRAFT_TEST_DATABASE_URL: postgres://graft_app:local-api-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_DATABASE_URL: postgres://graft_app:local-api-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_WORKER_DATABASE_URL: postgres://graft_preview:local-worker-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_APPROVER_DATABASE_URL: postgres://graft_local_approver:local-approval-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_PUBLISHER_DATABASE_URL: postgres://graft_local_publisher:local-publisher-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_SESSION_SECRET: graft-ci-local-fixtures-only-session-key
+          GRAFT_GITHUB_MODE: recorded
+          GRAFT_GITHUB_WEBHOOK_SECRET: recorded-fixture-webhook-not-production
+          GRAFT_GITHUB_INGRESS_DATABASE_URL: postgres://graft_local_ingress:local-ingress-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+
+  offline-fixture-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build trusted synthetic fixture and enroll cache
+        run: |
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
+          podman build --file services/worker/Containerfile.fixture --tag graft-fixture:ci .
+      - name: Verify offline worker protocol with disposable rootless container
+        run: |
+          podman run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,exec,nosuid,nodev,size=2g graft-fixture:ci

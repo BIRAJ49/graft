@@ -1,0 +1,638 @@
+/v1/settings:
+  get:
+    operationId: readSettings
+    tags:
+    - Administration
+    summary: Read tenant settings
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+  patch:
+    operationId: updateSettings
+    tags:
+    - Administration
+    summary: Update specified tenant policy fields at an expected revision
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateSettings'
+/v1/repositories/{repo}/grants:
+  put:
+    operationId: updateGrant
+    tags:
+    - Administration
+    summary: Change or revoke a repository grant
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantResult'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Repo'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GrantUpdate'
+  get:
+    operationId: listGrants
+    summary: List grants for one visible repository
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepoGrantPage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/builders:
+  post:
+    operationId: registerBuilder
+    summary: Register a trusted builder for one repository
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuilderRegistration'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BuilderPolicy'
+  get:
+    operationId: listBuilders
+    summary: List trusted and revoked builder registrations
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuilderPage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/builders/{id}/revocations:
+  post:
+    operationId: revokeBuilder
+    summary: Revoke a builder and recompute affected coverage
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuilderRegistration'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RevokeBuilder'
+/v1/session:
+  get:
+    operationId: readSession
+    summary: Read the authenticated tenant session and CSRF token
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Session'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/auth/login:
+  get:
+    operationId: startLogin
+    summary: Start a session-bound enterprise OIDC flow
+    tags:
+    - Administration
+    security: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '303':
+        description: Redirect to the approved browser route
+        headers:
+          Location:
+            required: true
+            schema:
+              type: string
+              format: uri-reference
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/auth/callback:
+  get:
+    operationId: completeLogin
+    summary: Verify OIDC response and establish the browser session
+    tags:
+    - Administration
+    security: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '303':
+        description: Redirect to the approved browser route
+        headers:
+          Location:
+            required: true
+            schema:
+              type: string
+              format: uri-reference
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - name: code
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    - name: state
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    - name: error
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    - name: error_description
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    description: Require exactly one of code or error and a matching state. Consume state for either result.
+/v1/auth/logout:
+  post:
+    operationId: logout
+    summary: Revoke the browser session
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeReceipt'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Csrf'
+    description: Session-scoped mutation. Use server-side session state and the current CSRF token without a tenant command
+      receipt.
+/v1/members:
+  get:
+    operationId: listMembers
+    summary: List tenant organization members
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberPage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/tenant/offboarding:
+  post:
+    operationId: requestOffboarding
+    summary: Fence the tenant and queue the authorized deletion workflow
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '202':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeReceipt'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Reason'
+/v1/session/tenant:
+  post:
+    operationId: selectTenant
+    summary: Select the active authorized organization
+    tags:
+    - Administration
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Csrf'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Session'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TenantSelection'
+    description: Session-scoped mutation. Use server-side session state and the current CSRF token without a tenant command
+      receipt. Recover an uncertain switch by rereading the current session before retrying.
+/v1/session/tenants:
+  get:
+    operationId: listSessionTenants
+    summary: List tenant choices for the signed-in identity before selecting an active tenant
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantChoices'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/package-policies:
+  get:
+    operationId: listPackagePolicies
+    summary: List immutable Maven package policies for tenant administrators
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackagePolicyPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+  post:
+    operationId: registerPackagePolicy
+    summary: Register an immutable Maven package policy
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackagePolicy'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PackagePolicy'

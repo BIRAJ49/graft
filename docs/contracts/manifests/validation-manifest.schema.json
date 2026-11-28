@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pinned verification result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "tested_tree_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "edit_plan": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "build_profile": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "tool_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "build_mode": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "base_comparison",
+        "maintainer_head",
+        "merge_result"
+      ]
+    },
+    "check_context": {
+      "type": "string",
+      "enum": [
+        "head",
+        "merge_group",
+        "merge_result"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "unresolved"
+            ]
+          },
+          "report": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "name",
+          "result",
+          "report"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "scope_complete": {
+      "type": "boolean"
+    },
+    "dependency_manifest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "base_sha",
+    "tested_tree_sha",
+    "build_profile",
+    "tool_digest",
+    "policy_digest",
+    "build_mode",
+    "checks",
+    "scope_complete",
+    "dependency_manifest"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "build_mode": {
+            "const": "candidate"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "edit_plan"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,653 @@
+/v1/workloads/{id}/observations:
+  post:
+    operationId: submitObservation
+    tags:
+    - Evidence
+    summary: Submit the complete set of serving artifacts
+    security:
+    - ReporterIdentity: []
+    responses:
+      '200':
+        description: Previously accepted observation with the same canonical payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationReceipt'
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationReceipt'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Observation'
+/v1/campaigns/{id}/snapshots:
+  post:
+    operationId: captureEvidence
+    tags:
+    - Evidence
+    summary: Capture a consistent report and queue its signature
+    security:
+    - Session: []
+    responses:
+      '202':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Snapshot'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SnapshotRequest'
+  get:
+    operationId: listSnapshots
+    summary: List authorized historical coverage snapshots
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/campaigns/{id}/evidence:
+  get:
+    operationId: getEvidence
+    tags:
+    - Evidence
+    summary: Read a snapshot or the newest snapshot at the requested time
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Snapshot'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - name: snapshot_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: as_of
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+/v1/build-attestations:
+  post:
+    operationId: submitAttestation
+    summary: Verify a signed build envelope and record its immutable subjects
+    tags:
+    - Evidence
+    security:
+    - BuilderIdentity: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildReceipt'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildReceipt'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BuildEnvelope'
+/v1/campaigns/{id}/targets/{repo}/attempts/{attempt}/artifacts/{kind}:
+  get:
+    operationId: getAttemptArtifact
+    summary: Issue a short-lived link to an authorized attempt artifact
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactLink'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Attempt'
+    - in: path
+      name: kind
+      required: true
+      schema:
+        enum:
+        - diff
+        - validation
+        - plan
+        - seed_index
+        - target_index
+        - base_comparison
+        - failure_report
+    - name: digest
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      description: Select an immutable artifact by digest. When omitted, return the most recent artifact of this kind.
+/v1/campaigns/{id}/targets/{repo}/workloads/{workload}/exclusions:
+  post:
+    operationId: excludeWorkload
+    summary: Record an expiring workload-specific exclusion
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Exclusion'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - name: workload
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ExclusionRequest'
+/v1/campaigns/{id}/targets/{repo}/workloads/{workload}/exclusions/{exclusion}/revocations:
+  post:
+    operationId: revokeWorkloadExclusion
+    summary: Revoke an exclusion from this workload
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Exclusion'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - name: workload
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: exclusion
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Reason'
+/v1/workloads/{id}/heartbeats:
+  post:
+    operationId: recordHeartbeat
+    summary: Renew freshness for an unchanged current active set
+    tags:
+    - Evidence
+    security:
+    - ReporterIdentity: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationReceipt'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Heartbeat'
+/v1/campaigns/{id}/targets/{repo}/workloads/{workload}/assessments:
+  get:
+    operationId: listWorkloadAssessments
+    summary: List scoped assessment evidence for a workload
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkloadAssessmentPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - name: workload
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/campaigns/{id}/targets/{repo}/workloads/{workload}/assessments/{assessment}/artifact:
+  get:
+    operationId: getAssessmentArtifact
+    summary: Read the sanitized artifact for a scoped assessment
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactLink'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - name: workload
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: assessment
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+/v1/campaigns/{id}/targets/{repo}/preview-artifacts/{kind}:
+  get:
+    operationId: getPreviewArtifact
+    summary: Read an authorized artifact for a preview without a patch attempt
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactLink'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - name: kind
+      in: path
+      required: true
+      schema:
+        enum:
+        - index
+        - failure_report
+    - name: preview_digest
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    description: The requested preview must match the stored preview or seal for the authorized target. Resolve the artifact
+      content digest from that immutable preview and derive its tenant-scoped object key.
+/v1/evidence/signing-keys:
+  get:
+    operationId: listEvidenceSigningKeys
+    summary: Discover public keys and trust status for signed tenant evidence
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigningKeys'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/workloads/{id}:
+  patch:
+    operationId: updateWorkload
+    summary: Update active workload freshness policy
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workload'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateWorkload'
+/v1/workloads/{id}/retirement:
+  post:
+    operationId: retireWorkload
+    summary: Retire a workload and revoke its reporter
+    tags:
+    - Evidence
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workload'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RetireWorkload'

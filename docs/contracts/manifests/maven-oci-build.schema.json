@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pilot Maven-to-OCI signed build statement",
+  "description": "Decoded DSSE payload. Match buildType, source, module, profile and builder to the registered trust policy. Inspect the identified OCI manifest and package before crediting coverage.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "_type": {
+      "const": "https://in-toto.io/Statement/v1"
+    },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^oci://"
+          },
+          "digest": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "sha256"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "digest"
+        ]
+      }
+    },
+    "predicateType": {
+      "const": "https://slsa.dev/provenance/v1"
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "buildDefinition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "buildType": {
+              "type": "string",
+              "format": "uri"
+            },
+            "externalParameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "module": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "build_profile": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "container_path": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 1024,
+                  "pattern": "^/"
+                }
+              },
+              "required": [
+                "repository",
+                "ref",
+                "module",
+                "build_profile",
+                "container_path"
+              ]
+            },
+            "internalParameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "build_tree_sha": {
+                  "type": "string",
+                  "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+                }
+              },
+              "required": [
+                "build_tree_sha"
+              ]
+            },
+            "resolvedDependencies": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/source"
+                  },
+                  {
+                    "$ref": "#/$defs/maven-output"
+                  },
+                  {
+                    "$ref": "#/$defs/resolved-dependencies"
+                  }
+                ]
+              },
+              "allOf": [
+                {
+                  "contains": {
+                    "$ref": "#/$defs/source"
+                  }
+                },
+                {
+                  "contains": {
+                    "$ref": "#/$defs/maven-output"
+                  }
+                },
+                {
+                  "contains": {
+                    "$ref": "#/$defs/resolved-dependencies"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "buildType",
+            "externalParameters",
+            "internalParameters",
+            "resolvedDependencies"
+          ]
+        },
+        "runDetails": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "builder": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "metadata": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "invocationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "required": [
+                "invocationId"
+              ]
+            }
+          },
+          "required": [
+            "builder",
+            "metadata"
+          ]
+        }
+      },
+      "required": [
+        "buildDefinition",
+        "runDetails"
+      ]
+    }
+  },
+  "required": [
+    "_type",
+    "subject",
+    "predicateType",
+    "predicate"
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "source"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gitCommit": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+            }
+          },
+          "required": [
+            "gitCommit"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "uri",
+        "digest"
+      ]
+    },
+    "maven-output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "maven-output"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "sha256"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "uri",
+        "digest"
+      ]
+    },
+    "resolved-dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "resolved-dependencies"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "sha256"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "uri",
+        "digest"
+      ]
+    }
+  }
+}

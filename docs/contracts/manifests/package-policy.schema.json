@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tenant Maven package routing and broker credentials",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mirrors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mirror_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "access": {
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "credential_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "mirror_id",
+          "endpoint",
+          "access"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "access": {
+                  "const": "private"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "credential_ref"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "credential_ref"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "maxItems": 32,
+      "minItems": 1
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_prefix": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+          },
+          "mirror_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "required_access": {
+            "enum": [
+              "public",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "group_prefix",
+          "mirror_id",
+          "required_access"
+        ]
+      },
+      "maxItems": 256,
+      "minItems": 1
+    },
+    "default_public_mirror": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "artifact_integrity": {
+      "const": "require_pinned_digest"
+    }
+  },
+  "required": [
+    "version",
+    "mirrors",
+    "routes",
+    "artifact_integrity"
+  ]
+}

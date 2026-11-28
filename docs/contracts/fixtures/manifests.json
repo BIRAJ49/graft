@@ -1,0 +1,587 @@
+{
+  "assessment-manifest": {
+    "valid": {
+      "version": 1,
+      "campaign_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+      "repo_id": 1,
+      "built_sha": "cccccccccccccccccccccccccccccccccccccccc",
+      "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "attestation_ref": "billing-proof",
+      "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "module": "billing",
+      "evaluator_bundle": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fix_criteria_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "unaffected",
+      "report_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "packaged_output_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "dependency_manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "invalid_overrides": {
+      "result": "merged"
+    }
+  },
+  "build-profile": {
+    "valid": {
+      "version": 1,
+      "reactor_root": ".",
+      "modules": [
+        "billing",
+        "ledger"
+      ],
+      "active_profiles": [
+        "ci"
+      ],
+      "jdk_image": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "maven_distribution": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "package_policy": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "checks": [
+        "compile",
+        "unit",
+        "behavior"
+      ]
+    },
+    "invalid_overrides": {
+      "modules": [
+        "billing",
+        "billing"
+      ]
+    }
+  },
+  "edit-plan": {
+    "valid": {
+      "version": 1,
+      "seed_index": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "target_index": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "base_sha": "cccccccccccccccccccccccccccccccccccccccc",
+      "engine_kind": "rule_baseline",
+      "engine_bundle": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operations": [
+        {
+          "kind": "update_maven_property",
+          "path": "pom.xml",
+          "property": "client.version",
+          "old_version": "4.2.0",
+          "new_version": "4.2.1"
+        }
+      ],
+      "abstentions": [
+        {
+          "module": "ledger",
+          "path": "ledger/Client.java",
+          "reason": "ambiguous_binding",
+          "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "validation": [
+        "compile",
+        "unit"
+      ]
+    },
+    "invalid_overrides": {
+      "operations": [],
+      "abstentions": []
+    }
+  },
+  "evidence-snapshot": {
+    "valid": {
+      "version": 1,
+      "snapshot_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+      "campaign_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+      "campaign_revision": 2,
+      "captured_at": "2026-11-27T12:00:00Z",
+      "scope_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fix_criteria_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evaluator_bundle": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signing_key_id": "fixture-key",
+      "counts": {
+        "denominator": 1,
+        "fixed": 0,
+        "unaffected": 0,
+        "excluded": 1,
+        "unresolved": 0
+      },
+      "unmapped_repo_ids": [],
+      "workloads": [
+        {
+          "workload_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+          "repo_id": 1,
+          "status": "pending",
+          "disposition": "excluded",
+          "regression": false,
+          "active_digests": [
+            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "assessment_refs": [
+            "fixture-reference"
+          ],
+          "exclusion_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+          "exclusion_expires_at": "2026-12-01T12:00:00Z",
+          "workload_state": "active"
+        }
+      ],
+      "unmapped_workloads": [],
+      "coverage_basis": "approved_campaign_scope"
+    },
+    "invalid_overrides": {
+      "captured_at": "yesterday"
+    }
+  },
+  "fix-criteria": {
+    "valid": {
+      "version": 1,
+      "coordinate": "example:client",
+      "approved_maven_ranges": [
+        "[4.2.1,4.3)"
+      ],
+      "required_api_patterns": [
+        {
+          "kind": "method",
+          "declaring_type": "example.Client",
+          "member": "scopedTo",
+          "parameter_types": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "forbidden_api_patterns": [
+        {
+          "kind": "constructor",
+          "declaring_type": "example.LegacyClient",
+          "parameter_types": []
+        }
+      ],
+      "allow_dependency_removal": false,
+      "build_evidence": {
+        "predicate_type": "https://slsa.dev/provenance/v1",
+        "require_source_revision": true
+      },
+      "required_ci_checks": [
+        {
+          "name": "fixture-check",
+          "provider_app_id": 1,
+          "contexts": [
+            "head"
+          ],
+          "source": "github_app"
+        }
+      ]
+    },
+    "invalid_overrides": {
+      "required_api_patterns": [
+        {
+          "kind": "method",
+          "declaring_type": "example.Client"
+        }
+      ]
+    }
+  },
+  "index-manifest": {
+    "valid": {
+      "version": 1,
+      "repo_id": 1,
+      "source_sha": "cccccccccccccccccccccccccccccccccccccccc",
+      "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reactor_root": ".",
+      "modules": [
+        {
+          "name": "billing",
+          "dependencies": [
+            {
+              "coordinate": "example:client",
+              "resolved_version": "4.2.0",
+              "declared_in": "pom.xml",
+              "scope": "compile",
+              "resolution_kind": "direct"
+            }
+          ],
+          "sites": [
+            {
+              "path": "billing/Client.java",
+              "symbol": "example.Billing#start",
+              "receiver_type": "example.Client",
+              "signature": "forTenant(java.lang.String)",
+              "enclosing_symbol": "example.Billing#start",
+              "arguments": [
+                {
+                  "index": 0,
+                  "expression_kind": "identifier",
+                  "resolved_type": "java.lang.String",
+                  "role_tags": [
+                    "tenant"
+                  ],
+                  "provenance_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "in_scope_symbols": [
+                {
+                  "symbol": "tenantId",
+                  "resolved_type": "java.lang.String",
+                  "origin": "parameter",
+                  "role_tags": [
+                    "tenant"
+                  ],
+                  "provenance_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "control_flow_guards": [],
+              "context_complete": true
+            }
+          ],
+          "status": "resolved",
+          "unresolved_paths": []
+        }
+      ]
+    },
+    "invalid_overrides": {
+      "build_profile": "unpinned"
+    }
+  },
+  "package-policy": {
+    "valid": {
+      "version": 1,
+      "mirrors": [
+        {
+          "mirror_id": "team-private",
+          "endpoint": "https://maven.example.invalid/repository/private",
+          "access": "private",
+          "credential_ref": "fixture-private-mirror"
+        }
+      ],
+      "routes": [
+        {
+          "group_prefix": "example.internal",
+          "mirror_id": "team-private",
+          "required_access": "private"
+        }
+      ],
+      "artifact_integrity": "require_pinned_digest"
+    },
+    "invalid_overrides": {
+      "mirrors": [
+        {
+          "mirror_id": "team-private",
+          "endpoint": "https://maven.example.invalid/repository/private",
+          "access": "private"
+        }
+      ]
+    }
+  },
+  "scope-manifest": {
+    "valid": {
+      "version": 1,
+      "campaign_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+      "seed_repo_id": 1,
+      "seed_pr_number": 3,
+      "seed_before": "cccccccccccccccccccccccccccccccccccccccc",
+      "seed_after": "dddddddddddddddddddddddddddddddddddddddd",
+      "seed_selection": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fix_criteria_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evaluator_bundle": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targets": [
+        {
+          "repo_id": 1,
+          "branch": "main",
+          "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required_checks": [
+            {
+              "name": "fixture-check",
+              "provider_app_id": 1,
+              "contexts": [
+                "head"
+              ],
+              "source": "github_app"
+            }
+          ],
+          "workloads": [
+            {
+              "workload_id": "75f9de6b-7b89-483e-9ec1-338614cba95b",
+              "module": "billing",
+              "profile_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "inventory_key": "orders-primary",
+              "environment": "production"
+            }
+          ],
+          "unmapped_workloads": []
+        }
+      ],
+      "library_coordinate": "example:client",
+      "target_version": "4.2.1",
+      "engine_kind": "rule_baseline",
+      "engine_bundle": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "invalid_overrides": {
+      "evaluator_bundle": "not-a-digest"
+    }
+  },
+  "seed-selection": {
+    "valid": {
+      "version": 1,
+      "paths": [
+        "pom.xml",
+        "billing/Client.java"
+      ],
+      "hunks": [
+        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    "invalid_overrides": {
+      "hunks": [
+        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    }
+  },
+  "validation-manifest": {
+    "valid": {
+      "version": 1,
+      "base_sha": "cccccccccccccccccccccccccccccccccccccccc",
+      "tested_tree_sha": "dddddddddddddddddddddddddddddddddddddddd",
+      "edit_plan": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "build_mode": "candidate",
+      "check_context": "head",
+      "checks": [
+        {
+          "name": "compile",
+          "result": "passed",
+          "report": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scope_complete": false,
+      "dependency_manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "invalid_overrides": {
+      "scope_complete": "no"
+    }
+  },
+  "target-decision-evidence": {
+    "valid": {
+      "version": 1,
+      "summary": "One unresolved type",
+      "sites": [
+        {
+          "module": "billing",
+          "path": "billing/Client.java",
+          "reason": "unresolved_type_attribution"
+        }
+      ],
+      "artifacts": {
+        "index": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "invalid_overrides": {
+      "sites": [
+        {
+          "module": "billing",
+          "reason": "auto_fix_failed"
+        }
+      ]
+    }
+  },
+  "model-bundle": {
+    "valid": {
+      "version": 1,
+      "purpose": "ranker",
+      "engine_artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "feature_schema_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evaluation_scorecard_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operation_families": [
+        "remap_args"
+      ],
+      "weights_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "calibration": [
+        {
+          "operation_family": "remap_args",
+          "minimum_confidence": 0.9
+        }
+      ]
+    },
+    "invalid_overrides": {
+      "calibration": [
+        {
+          "operation_family": "remap_args",
+          "minimum_confidence": 1.2
+        }
+      ]
+    }
+  },
+  "builder-trust-policy": {
+    "valid": {
+      "version": 1,
+      "issuer": "https://oidc.example.invalid",
+      "subject": "workflow-subject",
+      "audience": "graft-evidence",
+      "slsa_builder_id": "https://ci.example.invalid/builder",
+      "source_repository": "https://github.com/example/billing",
+      "workflow_path": ".github/workflows/build.yml",
+      "allowed_ref_prefixes": [
+        "refs/heads/main"
+      ],
+      "build_type": "https://ci.example.invalid/build-types/maven-oci",
+      "module": "billing",
+      "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "invalid_overrides": {
+      "workflow_path": "build.yml"
+    }
+  },
+  "resolved-dependencies": {
+    "valid": {
+      "version": 1,
+      "source_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "package_policy": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "maven_distribution": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cache_archive": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "artifacts": [
+        {
+          "coordinate": "example:client",
+          "resolved_version": "4.2.1",
+          "kind": "pom",
+          "mirror_id": "private",
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "packaging": "pom"
+        },
+        {
+          "coordinate": "example:client",
+          "resolved_version": "4.2.1",
+          "kind": "jar",
+          "mirror_id": "private",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "packaging": "jar"
+        },
+        {
+          "coordinate": "example:client",
+          "resolved_version": "4.2.1",
+          "kind": "jar",
+          "mirror_id": "private",
+          "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "packaging": "jar",
+          "classifier": "tests"
+        }
+      ],
+      "input_kind": "checkout",
+      "build_tree_sha": "cccccccccccccccccccccccccccccccccccccccc"
+    },
+    "invalid_overrides": {
+      "cache_archive": "unpinned"
+    }
+  },
+  "maven-oci-build": {
+    "valid": {
+      "_type": "https://in-toto.io/Statement/v1",
+      "subject": [
+        {
+          "name": "oci://registry.example.invalid/orders",
+          "digest": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "predicateType": "https://slsa.dev/provenance/v1",
+      "predicate": {
+        "buildDefinition": {
+          "buildType": "https://ci.example.invalid/build-types/maven-oci",
+          "externalParameters": {
+            "repository": "https://github.com/example/billing",
+            "ref": "refs/heads/main",
+            "module": "billing",
+            "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "container_path": "/app/service.jar"
+          },
+          "internalParameters": {
+            "build_tree_sha": "dddddddddddddddddddddddddddddddddddddddd"
+          },
+          "resolvedDependencies": [
+            {
+              "name": "source",
+              "uri": "git+https://github.com/example/billing",
+              "digest": {
+                "gitCommit": "cccccccccccccccccccccccccccccccccccccccc"
+              }
+            },
+            {
+              "name": "maven-output",
+              "uri": "https://ci.example.invalid/builds/17/maven",
+              "digest": {
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            },
+            {
+              "name": "resolved-dependencies",
+              "uri": "https://ci.example.invalid/builds/17/dependencies",
+              "digest": {
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          ]
+        },
+        "runDetails": {
+          "builder": {
+            "id": "https://ci.example.invalid/builder"
+          },
+          "metadata": {
+            "invocationId": "build-17"
+          }
+        }
+      }
+    },
+    "invalid_overrides": {
+      "predicate": {
+        "buildDefinition": {
+          "buildType": "https://ci.example.invalid/build-types/maven-oci",
+          "externalParameters": {
+            "repository": "https://github.com/example/billing",
+            "ref": "refs/heads/main",
+            "module": "billing",
+            "build_profile": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "container_path": "/app/service.jar"
+          },
+          "internalParameters": {
+            "build_tree_sha": "dddddddddddddddddddddddddddddddddddddddd"
+          },
+          "resolvedDependencies": [
+            {
+              "name": "source",
+              "uri": "git+https://github.com/example/billing",
+              "digest": {
+                "gitCommit": "cccccccccccccccccccccccccccccccccccccccc"
+              }
+            },
+            {
+              "name": "resolved-dependencies",
+              "uri": "https://ci.example.invalid/builds/17/dependencies",
+              "digest": {
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            },
+            {
+              "name": "resolved-dependencies",
+              "uri": "https://ci.example.invalid/builds/17/dependencies",
+              "digest": {
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          ]
+        },
+        "runDetails": {
+          "builder": {
+            "id": "https://ci.example.invalid/builder"
+          },
+          "metadata": {
+            "invocationId": "build-17"
+          }
+        }
+      }
+    }
+  }
+}

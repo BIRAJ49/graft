@@ -1,0 +1,33 @@
+{
+  "public_key": "122bb70751e82f2be74b303a5fed03a9489b2faefd0c8572cbd4d8c3b04a5a09",
+  "bundles": [
+    {
+      "manifest": {
+        "version": 1,
+        "purpose": "rule_baseline",
+        "engine_artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "feature_schema_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evaluation_scorecard_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_families": [
+          "remap_args"
+        ]
+      },
+      "signature": "d86a858456aa49cb3d7b36faa2c4597f46b23d977c353fb05cfd575ed42834e39a1b5878ea0005402e682721c797b81ace71c4e64fc1aea43d777f12d85e9a02"
+    },
+    {
+      "manifest": {
+        "version": 1,
+        "purpose": "evaluator",
+        "engine_artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "feature_schema_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tool_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evaluation_scorecard_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_families": [
+          "remap_args"
+        ]
+      },
+      "signature": "cc4416fc0ddb88033b5c8599236ed978d7fbf6c7765b98cca3f16b031992fde399434c9a46d09c6aac9c9e16881207c3fa897faf7348e293eeb4788072327b0d"
+    }
+  ]
+}

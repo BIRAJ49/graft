@@ -1,0 +1,9 @@
+openapi: 3.1.1
+info:
+  title: Graft regional API
+  version: 1.0.0
+  description: Production design contract. Errors carry a request ID. Browser mutations require both a CSRF token and actor-scoped
+    idempotency key. Historical evidence downloads require an authorized signed snapshot.
+servers:
+- url: https://graft.example.invalid
+  description: Illustrative tenant-routed endpoint

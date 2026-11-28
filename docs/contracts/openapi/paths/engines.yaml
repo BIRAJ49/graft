@@ -1,0 +1,129 @@
+/v1/engine-bundles:
+  get:
+    operationId: listBundleApprovals
+    summary: List approved and withdrawn engine and evaluator bundles
+    tags:
+    - Engines
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleApprovalPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    description: Tenant administrators and campaign owners can see signed bundle choices.
+  post:
+    operationId: approveBundle
+    summary: Verify and approve an immutable signed bundle
+    tags:
+    - Engines
+    security:
+    - Operator: []
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleApproval'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApproveBundle'
+    description: The operator verifies the manifest signature, scorecard and every listed operation family before approving
+      this immutable identity.
+/v1/engine-bundles/{purpose}/{digest}/withdrawal:
+  post:
+    operationId: withdrawBundle
+    summary: Withdraw a bundle and reconcile affected campaigns
+    tags:
+    - Engines
+    security:
+    - Operator: []
+    parameters:
+    - name: purpose
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+        - rule_baseline
+        - ranker
+        - evaluator
+    - name: digest
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    - $ref: '#/components/parameters/Idempotency'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleApproval'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WithdrawBundle'

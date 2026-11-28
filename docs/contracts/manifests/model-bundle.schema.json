@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Engine or evaluator bundle manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "purpose": {
+      "enum": [
+        "ranker",
+        "rule_baseline",
+        "evaluator"
+      ]
+    },
+    "engine_artifact_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "feature_schema_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "tool_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "evaluation_scorecard_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "operation_families": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "weights_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "calibration": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operation_family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "minimum_confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "operation_family",
+          "minimum_confidence"
+        ]
+      },
+      "maxItems": 64
+    }
+  },
+  "required": [
+    "version",
+    "purpose",
+    "engine_artifact_digest",
+    "feature_schema_digest",
+    "tool_digest",
+    "evaluation_scorecard_digest",
+    "operation_families"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "purpose": {
+            "const": "ranker"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "weights_digest",
+          "calibration"
+        ],
+        "properties": {
+          "calibration": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

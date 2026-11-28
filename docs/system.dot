@@ -1,0 +1,45 @@
+digraph Graft {
+  graph [rankdir=TB, bgcolor="white", pad="0.35", nodesep="0.4", ranksep="0.7", fontname="Helvetica", labelloc=t];
+  node [shape=box, style="rounded,filled", color="#627389", fillcolor="#F4F7FA", fontname="Helvetica", fontsize=12, margin="0.15,0.1"];
+  edge [fontname="Helvetica", fontsize=10, color="#53657B", fontcolor="#34455A", arrowsize=0.75];
+  team [label="Platform engineer / maintainer"];
+  gh [label="GitHub App installation\nrepositories, checks, pull requests"];
+  builder [label="Customer builder\nMaven output and OCI provenance"];
+  cd [label="Kubernetes serving reporter\ncomplete platform image digest sets"];
+  package [label="Approved Maven package proxy"];
+  directory [label="Routing directory database\nwriter epochs and deletion tombstones"];
+  subgraph cluster_control {
+    label="Graft control plane"; labelloc=b; color="#8195AD"; style=rounded; fontname="Helvetica";
+    api [label="Web console and API\nidentity, campaigns, evidence intake", fillcolor="#DDEBFA"];
+    orches [label="Campaign worker\nlease work, plan, reconcile", fillcolor="#DDEBFA"];
+    publisher [label="Publication broker\nscoped GitHub credentials", fillcolor="#DDEBFA"];
+    evidence [label="Evidence worker\nverify proof, project coverage", fillcolor="#DDEBFA"];
+    db [label="PostgreSQL\nstate, inbox, jobs, evidence"];
+    blobs [label="Encrypted object store\nsnapshots, diffs, reports, model bundles"];
+  }
+  subgraph cluster_exec {
+    label="Isolated execution plane"; labelloc=b; color="#8195AD"; style=rounded; fontname="Helvetica";
+    model [label="Private inference worker\nrank related code and edits", fillcolor="#E1F1EB"];
+    jvm [label="Disposable Java sandbox\nparse, transform, compile, test", fillcolor="#E1F1EB"];
+    resolve [label="Restricted dependency resolver\nbase or post-edit candidate tree", fillcolor="#E1F1EB"];
+  }
+  train [label="Offline training and evaluation\nlicensed or opted-in examples", fillcolor="#FFF0D6"];
+  team -> api [label="approve scope"];
+  gh -> api [label="signed events"];
+  builder -> api [label="signed OCI and Maven proof"];
+  cd -> api [label="authenticated serving sets"];
+  api -> db [label="record and enqueue"];
+  api -> directory [label="tenant route"];
+  db -> orches [label="lease work"];
+  db -> evidence [label="lease evidence work"];
+  orches -> publisher [label="verified draft intent"];
+  publisher -> directory [label="check writer epoch"];
+  publisher -> gh [label="reconcile draft PR and checks", constraint=false];
+  orches -> model [label="tenant-scoped candidates"];
+  orches -> resolve [label="pinned POMs and build tree"];
+  resolve -> package [label="scoped artifact reads"];
+  resolve -> jvm [label="sealed dependency cache"];
+  evidence -> jvm [label="attested package and criteria"];
+  orches -> blobs [label="store / retrieve"];
+  train -> blobs [label="approved model bundle"];
+}

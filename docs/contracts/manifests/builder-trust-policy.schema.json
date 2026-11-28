@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verified build identity and workflow bindings",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "issuer": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "audience": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "slsa_builder_id": {
+      "type": "string",
+      "format": "uri"
+    },
+    "source_repository": {
+      "type": "string",
+      "format": "uri"
+    },
+    "workflow_path": {
+      "type": "string",
+      "pattern": "^\\.github/workflows/[A-Za-z0-9_.-]+\\.ya?ml$"
+    },
+    "allowed_ref_prefixes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "build_type": {
+      "type": "string",
+      "format": "uri"
+    },
+    "module": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "build_profile": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "issuer",
+    "subject",
+    "audience",
+    "slsa_builder_id",
+    "source_repository",
+    "workflow_path",
+    "allowed_ref_prefixes",
+    "build_type",
+    "module",
+    "build_profile"
+  ]
+}

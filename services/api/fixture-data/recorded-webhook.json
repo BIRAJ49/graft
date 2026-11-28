@@ -1,0 +1,9 @@
+{
+  "description": "Fictional recorded GitHub event. Public test key only; never use as a live secret.",
+  "headers": {
+    "X-GitHub-Delivery": "week4-recorded-example",
+    "X-GitHub-Event": "installation",
+    "X-Hub-Signature-256": "sha256=c031ce45c60168cb9bcb803f41844795b1fae368541edebd02f2524aa49e2550"
+  },
+  "raw_body": "{\"installation\":{\"id\":301},\"action\":\"created\"}"
+}

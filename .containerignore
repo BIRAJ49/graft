@@ -1,0 +1,15 @@
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!docs/
+!docs/**
+!domain/
+!domain/**
+!services/
+!services/**
+**/.env*
+**/__pycache__
+**/target
+.DS_Store

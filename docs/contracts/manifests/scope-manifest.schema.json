@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Campaign preview and sealed scope",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "campaign_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "predecessor_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "seed_repo_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "seed_pr_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "seed_before": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "seed_after": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "seed_selection": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "fix_criteria_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "evaluator_bundle": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "repo_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "branch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "build_profile": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "required_checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "provider_app_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "contexts": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "head",
+                      "merge_group",
+                      "merge_result"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "source": {
+                  "enum": [
+                    "github_app",
+                    "github_actions"
+                  ]
+                },
+                "workflow_path": {
+                  "type": "string",
+                  "pattern": "^\\.github/workflows/[A-Za-z0-9_.-]+\\.ya?ml$"
+                },
+                "workflow_blob_sha": {
+                  "type": "string",
+                  "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+                }
+              },
+              "required": [
+                "name",
+                "provider_app_id",
+                "contexts",
+                "source"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "github_actions"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "workflow_path",
+                      "workflow_blob_sha"
+                    ]
+                  },
+                  "else": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "workflow_path"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "workflow_blob_sha"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          },
+          "workloads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "workload_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "module": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "profile_digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "inventory_key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "environment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "required": [
+                "workload_id",
+                "module",
+                "profile_digest",
+                "inventory_key",
+                "environment"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          },
+          "unmapped_workloads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inventory_key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "environment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "inventory_key",
+                "environment"
+              ]
+            },
+            "maxItems": 10000,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "repo_id",
+          "branch",
+          "build_profile",
+          "required_checks",
+          "workloads",
+          "unmapped_workloads"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "library_coordinate": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+    },
+    "target_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "engine_kind": {
+      "enum": [
+        "rule_baseline",
+        "ranker"
+      ]
+    },
+    "engine_bundle": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "shadow_ranker_bundle": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "campaign_id",
+    "seed_repo_id",
+    "seed_pr_number",
+    "seed_before",
+    "seed_after",
+    "seed_selection",
+    "policy_digest",
+    "fix_criteria_digest",
+    "evaluator_bundle",
+    "targets",
+    "library_coordinate",
+    "target_version",
+    "engine_kind",
+    "engine_bundle"
+  ]
+}

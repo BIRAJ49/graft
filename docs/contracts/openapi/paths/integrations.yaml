@@ -1,0 +1,184 @@
+/v1/integrations/github/connect:
+  post:
+    operationId: startInstallation
+    tags:
+    - Integrations
+    summary: Create a tenant-bound installation state
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstallLink'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Connect'
+/v1/integrations/github/callback:
+  get:
+    operationId: completeInstallation
+    tags:
+    - Integrations
+    summary: Consume the session-bound installation state
+    security:
+    - Session: []
+    responses:
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '303':
+        description: Return to the allowlisted integration screen after consuming the installation state
+        headers:
+          Location:
+            required: true
+            schema:
+              type: string
+              format: uri-reference
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - name: state
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    - name: installation_id
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+    - name: setup_action
+      in: query
+      required: false
+      schema:
+        enum:
+        - install
+        - update
+        - request
+    description: Approval requests can omit installation_id. Redirect as pending after checking state and grant access only
+      after provider ownership is verified.
+/v1/integrations/github/events:
+  post:
+    operationId: ingestWebhook
+    tags:
+    - Integrations
+    summary: Verify and durably enqueue a GitHub webhook
+    security:
+    - GitHubHmac: []
+    responses:
+      '202':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Delivery'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - name: X-GitHub-Delivery
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    - name: X-GitHub-Event
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebhookEvent'
+/v1/installations:
+  get:
+    operationId: listInstallations
+    summary: List tenant GitHub installations
+    tags:
+    - Integrations
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstallationPage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'

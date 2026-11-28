@@ -1,0 +1,470 @@
+/v1/campaigns:
+  get:
+    operationId: listCampaigns
+    tags:
+    - Campaigns
+    summary: List campaigns visible to this user
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    description: Returns summaries for campaigns with an authorized target or seed. Counts cover only authorized targets.
+  post:
+    operationId: createCampaign
+    tags:
+    - Campaigns
+    summary: Create draft and enqueue preview
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campaign'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateCampaign'
+/v1/campaigns/{id}:
+  get:
+    operationId: readCampaign
+    tags:
+    - Campaigns
+    summary: Read campaign and preview state
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignRead'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    description: Returns seed detail only with a current seed repository read grant. Campaign summaries filter visible targets
+      and counts by current grants.
+  patch:
+    operationId: updateDraft
+    summary: Replace an editable draft at an expected revision
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campaign'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateDraft'
+/v1/campaigns/{id}/actions:
+  post:
+    operationId: changeCampaign
+    tags:
+    - Campaigns
+    summary: Apply a revision-checked campaign action
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campaign'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Actions'
+/v1/campaigns/{id}/targets:
+  get:
+    operationId: listTargets
+    tags:
+    - Campaigns
+    summary: List authorized target decisions and workload coverage
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    - name: repo_id
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+    - name: environment
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    - name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/EvidenceStatus'
+/v1/campaigns/{id}/targets/{repo}/attempts/{attempt}:
+  get:
+    operationId: readAttempt
+    tags:
+    - Campaigns
+    summary: Inspect a patch attempt and evidence identifiers
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Attempt'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Attempt'
+/v1/campaigns/{id}/targets/{repo}/decisions:
+  post:
+    operationId: recordDecision
+    tags:
+    - Campaigns
+    summary: Record an authorized review or exemption
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionReceipt'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Decision'
+/v1/campaigns/{id}/targets/{repo}/attempts:
+  get:
+    operationId: listAttempts
+    summary: List immutable patch-attempt history
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttemptPage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/campaigns/{id}/targets/{repo}/attempts/{attempt}/retry:
+  post:
+    operationId: retryAttempt
+    summary: Queue an authorized replacement attempt
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '202':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeReceipt'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Attempt'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Reason'
+/v1/campaigns/{id}/preview/fix-criteria:
+  get:
+    operationId: readPreviewFixCriteria
+    summary: Read the ready preview's exact evaluator and normalized criteria
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewFixCriteria'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+/v1/campaigns/{id}/targets/{repo}/attempts/{attempt}/pr-verifications:
+  get:
+    operationId: listPrHeadVerifications
+    summary: List check history for the draft tied to the attempt
+    tags:
+    - Campaigns
+    security:
+    - Session: []
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Attempt'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadVerificationPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'

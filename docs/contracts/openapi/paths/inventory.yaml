@@ -1,0 +1,271 @@
+/v1/repositories:
+  get:
+    operationId: listRepositories
+    tags:
+    - Inventory
+    summary: List accessible repository inventory
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+/v1/workloads:
+  get:
+    operationId: listWorkloads
+    tags:
+    - Inventory
+    summary: List registered workloads
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkloadPage'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+    - name: state
+      in: query
+      schema:
+        enum:
+        - active
+        - retired
+        - all
+        default: active
+  post:
+    operationId: registerWorkload
+    tags:
+    - Inventory
+    summary: Register a service and environment
+    security:
+    - Session: []
+    responses:
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workload'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WorkloadRegistration'
+/v1/workloads/{id}/reporter:
+  put:
+    operationId: handoverReporter
+    tags:
+    - Inventory
+    summary: Rotate the reporter and increment its generation
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workload'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Handover'
+/v1/repositories/{repo}/build-profiles:
+  get:
+    operationId: listBuildProfiles
+    summary: List registered build profiles for one repository
+    tags:
+    - Inventory
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildProfilePage'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Repo'
+    - $ref: '#/components/parameters/Cursor'
+    - $ref: '#/components/parameters/Limit'
+  post:
+    operationId: registerBuildProfile
+    summary: Register an immutable repository build profile
+    tags:
+    - Administration
+    security:
+    - Session: []
+    responses:
+      default:
+        $ref: '#/components/responses/Problem'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      '201':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildProfile'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Idempotency'
+    - $ref: '#/components/parameters/Csrf'
+    - $ref: '#/components/parameters/Repo'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RegisterBuildProfile'
+/v1/repositories/{repo}/pull-requests/{pr}/seed:
+  get:
+    operationId: readSeedCandidate
+    summary: Inspect changed paths and stable hunk digests for an authorized merged seed
+    tags:
+    - Inventory
+    security:
+    - Session: []
+    responses:
+      '200':
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeedCandidate'
+      '429':
+        $ref: '#/components/responses/Throttled'
+      default:
+        $ref: '#/components/responses/Problem'
+      '400':
+        $ref: '#/components/responses/Problem'
+      '401':
+        $ref: '#/components/responses/Problem'
+      '403':
+        $ref: '#/components/responses/Problem'
+      '404':
+        $ref: '#/components/responses/Problem'
+      '409':
+        $ref: '#/components/responses/Problem'
+      '422':
+        $ref: '#/components/responses/Problem'
+    parameters:
+    - $ref: '#/components/parameters/Repo'
+    - name: pr
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991

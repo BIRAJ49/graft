@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Maven build profile",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "reactor_root": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "active_profiles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "minItems": 0,
+      "maxItems": 10000
+    },
+    "jdk_image": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "maven_distribution": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "package_policy": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "compile",
+          "unit",
+          "behavior"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Stable reactor-relative module identifiers eligible under this toolchain and policy."
+    }
+  },
+  "required": [
+    "version",
+    "reactor_root",
+    "modules",
+    "active_profiles",
+    "jdk_image",
+    "maven_distribution",
+    "package_policy",
+    "checks"
+  ]
+}

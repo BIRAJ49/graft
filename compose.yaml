@@ -1,0 +1,57 @@
+name: graft
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: graft_local_owner
+      POSTGRES_PASSWORD: graft-local-owner
+      POSTGRES_DB: graft_cell
+    volumes:
+      - data:/var/lib/postgresql
+      - ./services/api/dev-db.sql:/docker-entrypoint-initdb.d/01-graft.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U graft_local_owner -d graft_cell"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  bootstrap:
+    image: graft-local-api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      GRAFT_ENVIRONMENT: development
+      GRAFT_MIGRATION_DATABASE_URL: postgresql://graft_local_owner:graft-local-owner@db/graft_cell
+      GRAFT_DIRECTORY_MIGRATION_URL: postgresql://graft_local_owner:graft-local-owner@db/graft_directory
+    command: ["python", "-m", "services.api.cli", "bootstrap"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: graft-local-api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      GRAFT_ENVIRONMENT: development
+      GRAFT_IDENTITY_MODE: development
+      GRAFT_DATABASE_URL: postgresql://graft_app:graft-local-runtime@db/graft_cell
+      GRAFT_SESSION_SECRET: graft-loopback-development-session-key-only
+      GRAFT_CLOUDWARD_READ_KEY: ${GRAFT_CLOUDWARD_READ_KEY:-}
+      GRAFT_CLOUDWARD_IDENTITIES: ${GRAFT_CLOUDWARD_IDENTITIES:-[]}
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  data:

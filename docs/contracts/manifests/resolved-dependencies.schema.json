@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pinned Maven inputs for offline execution",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "build_profile": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "package_policy": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "maven_distribution": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "cache_archive": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "coordinate": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+          },
+          "resolved_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "kind": {
+            "enum": [
+              "pom",
+              "jar",
+              "plugin",
+              "metadata",
+              "other"
+            ]
+          },
+          "mirror_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "packaging": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "classifier": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          }
+        },
+        "required": [
+          "coordinate",
+          "resolved_version",
+          "kind",
+          "mirror_id",
+          "digest",
+          "packaging"
+        ]
+      },
+      "maxItems": 50000
+    },
+    "input_kind": {
+      "enum": [
+        "checkout",
+        "candidate"
+      ]
+    },
+    "build_tree_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "edit_plan": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "source_sha",
+    "build_profile",
+    "package_policy",
+    "maven_distribution",
+    "cache_archive",
+    "artifacts",
+    "input_kind",
+    "build_tree_sha"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "input_kind": {
+            "const": "candidate"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "edit_plan"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "edit_plan"
+          ]
+        }
+      }
+    }
+  ],
+  "description": "Bind the staged cache to the base/source commit and exact resolved Git build tree. Artifact identity includes Maven coordinate, version, packaging and optional classifier. Reject conflicting digests for the same normalized identity."
+}

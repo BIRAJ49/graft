@@ -1,0 +1,507 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Graft isolated worker request and result, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "message_type",
+    "tenant_id",
+    "campaign_id",
+    "repo_id",
+    "attempt",
+    "job_id",
+    "lease_token",
+    "stage",
+    "base_sha",
+    "input_digest",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "message_type": {
+      "enum": [
+        "request",
+        "result",
+        "failure"
+      ]
+    },
+    "tenant_id": {
+      "$ref": "#/$defs/id"
+    },
+    "campaign_id": {
+      "$ref": "#/$defs/id"
+    },
+    "repo_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero identifies preview indexing or deployment assessment without a patch attempt.",
+      "maximum": 2147483647
+    },
+    "job_id": {
+      "$ref": "#/$defs/id"
+    },
+    "lease_token": {
+      "$ref": "#/$defs/id"
+    },
+    "stage": {
+      "enum": [
+        "index",
+        "rank",
+        "verify",
+        "assess"
+      ]
+    },
+    "base_sha": {
+      "$ref": "#/$defs/gitSha",
+      "description": "Pinned checkout revision. For assess, this must equal the attested built_sha."
+    },
+    "input_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "gitSha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deadline",
+        "scope_digest",
+        "policy_digest",
+        "tool_digest",
+        "stage_input"
+      ],
+      "properties": {
+        "deadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scope_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "policy_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "tool_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "stage_input": {
+          "type": "object"
+        }
+      }
+    },
+    "indexInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_archive",
+        "resolver_profile",
+        "dependency_manifest"
+      ],
+      "properties": {
+        "source_archive": {
+          "$ref": "#/$defs/digest"
+        },
+        "resolver_profile": {
+          "$ref": "#/$defs/digest"
+        },
+        "dependency_manifest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "rankInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed_index",
+        "target_index",
+        "engine_kind",
+        "engine_bundle"
+      ],
+      "properties": {
+        "seed_index": {
+          "$ref": "#/$defs/digest"
+        },
+        "target_index": {
+          "$ref": "#/$defs/digest"
+        },
+        "engine_kind": {
+          "enum": [
+            "ranker",
+            "rule_baseline"
+          ]
+        },
+        "engine_bundle": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "verifyInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_archive",
+        "build_profile",
+        "mode",
+        "dependency_manifest",
+        "build_tree_sha"
+      ],
+      "properties": {
+        "source_archive": {
+          "$ref": "#/$defs/digest"
+        },
+        "edit_plan": {
+          "$ref": "#/$defs/digest"
+        },
+        "build_profile": {
+          "$ref": "#/$defs/digest"
+        },
+        "pr_id": {
+          "$ref": "#/$defs/id"
+        },
+        "mode": {
+          "enum": [
+            "candidate",
+            "base_comparison",
+            "maintainer_head",
+            "merge_result"
+          ]
+        },
+        "dependency_manifest": {
+          "$ref": "#/$defs/digest",
+          "description": "Candidate mode requires a manifest resolved from the edited build tree and bound to the edit plan. Other modes bind the corresponding checkout."
+        },
+        "build_tree_sha": {
+          "$ref": "#/$defs/gitSha"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "candidate"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "edit_plan"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "maintainer_head",
+                  "merge_result"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pr_id"
+            ]
+          }
+        }
+      ]
+    },
+    "assessInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_archive",
+        "built_sha",
+        "artifact_digest",
+        "attestation_ref",
+        "build_profile",
+        "module",
+        "evaluator_bundle",
+        "fix_criteria_digest",
+        "dependency_manifest",
+        "packaged_output_digest"
+      ],
+      "properties": {
+        "source_archive": {
+          "$ref": "#/$defs/digest"
+        },
+        "built_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "artifact_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "attestation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_profile": {
+          "$ref": "#/$defs/digest"
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evaluator_bundle": {
+          "$ref": "#/$defs/digest"
+        },
+        "fix_criteria_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "dependency_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "packaged_output_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "output_manifest",
+        "completed_at"
+      ],
+      "properties": {
+        "output_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "report_digest"
+      ],
+      "properties": {
+        "reason": {
+          "enum": [
+            "unresolved_dependency",
+            "unresolved_type_attribution",
+            "build_failed",
+            "ambiguous_binding",
+            "unsupported_operation",
+            "low_confidence",
+            "stale_input",
+            "budget_exceeded",
+            "runtime_unavailable",
+            "policy_denied"
+          ]
+        },
+        "report_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "enum": [
+              "rank",
+              "verify"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attempt": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "assess"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attempt": {
+            "const": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "request"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/request"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "result"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/result"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "failure"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/failure"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "request"
+          },
+          "stage": {
+            "const": "index"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "stage_input": {
+                "$ref": "#/$defs/indexInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "request"
+          },
+          "stage": {
+            "const": "rank"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "stage_input": {
+                "$ref": "#/$defs/rankInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "request"
+          },
+          "stage": {
+            "const": "verify"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "stage_input": {
+                "$ref": "#/$defs/verifyInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "request"
+          },
+          "stage": {
+            "const": "assess"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "stage_input": {
+                "$ref": "#/$defs/assessInput"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

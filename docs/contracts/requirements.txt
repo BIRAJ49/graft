@@ -1,0 +1,3 @@
+jsonschema==4.26.0
+openapi-pydantic==0.5.1
+PyYAML==6.0.3

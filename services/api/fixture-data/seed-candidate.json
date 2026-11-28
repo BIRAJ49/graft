@@ -1,0 +1,21 @@
+{
+  "repo_id": 101,
+  "pr_number": 7,
+  "seed_before": "c60ffbaaf59688f02b04c4c3e28da53438f07458",
+  "seed_after": "fff734b7a2e5b1389b9f7e9281e4530af38affca",
+  "complete": true,
+  "files": [
+    {
+      "path": "pom.xml",
+      "hunk_digests": [
+        "sha256:618bdcecce54ef1b811323d8c5b3b4fed0e5113b930b379810fd0ad36027b2a3"
+      ]
+    },
+    {
+      "path": "billing/src/main/java/example/service/Calls.java",
+      "hunk_digests": [
+        "sha256:535fad0638941e730d66757bf09b76b5c19fa0f64d2be45c4f2dec5572863144"
+      ]
+    }
+  ]
+}

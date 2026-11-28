@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed repository index",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "repo_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "source_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "tool_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "build_profile": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "reactor_root": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "coordinate": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+                },
+                "resolved_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "declared_in": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "scope": {
+                  "enum": [
+                    "compile",
+                    "provided",
+                    "runtime",
+                    "test",
+                    "system",
+                    "import"
+                  ]
+                },
+                "resolution_kind": {
+                  "enum": [
+                    "direct",
+                    "managed",
+                    "transitive"
+                  ]
+                }
+              },
+              "required": [
+                "coordinate",
+                "resolved_version",
+                "declared_in",
+                "scope",
+                "resolution_kind"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "receiver_type": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "signature": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "enclosing_symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "arguments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "index": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expression_kind": {
+                        "enum": [
+                          "identifier",
+                          "field",
+                          "accessor",
+                          "literal",
+                          "other"
+                        ]
+                      },
+                      "resolved_type": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "role_tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        },
+                        "maxItems": 32
+                      },
+                      "provenance_digest": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "expression_kind",
+                      "resolved_type",
+                      "role_tags"
+                    ]
+                  },
+                  "maxItems": 32
+                },
+                "in_scope_symbols": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "symbol": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "resolved_type": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "origin": {
+                        "enum": [
+                          "parameter",
+                          "field",
+                          "local",
+                          "accessor"
+                        ]
+                      },
+                      "role_tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        },
+                        "maxItems": 32
+                      },
+                      "provenance_digest": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "symbol",
+                      "resolved_type",
+                      "origin",
+                      "role_tags"
+                    ]
+                  },
+                  "maxItems": 128
+                },
+                "control_flow_guards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "nonnull",
+                          "type_test",
+                          "early_return",
+                          "permission",
+                          "other"
+                        ]
+                      },
+                      "referenced_symbols": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        },
+                        "maxItems": 32
+                      },
+                      "evidence_digest": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "referenced_symbols",
+                      "evidence_digest"
+                    ]
+                  },
+                  "maxItems": 32
+                },
+                "context_complete": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "path",
+                "symbol",
+                "receiver_type",
+                "signature",
+                "enclosing_symbol",
+                "arguments",
+                "in_scope_symbols",
+                "control_flow_guards",
+                "context_complete"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "unresolved_dependency",
+              "unresolved_type_attribution"
+            ]
+          },
+          "unresolved_paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "name",
+          "dependencies",
+          "sites",
+          "status",
+          "unresolved_paths"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "reviewed_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "before_signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "after_signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "argument_roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "maxItems": 32
+          },
+          "change_evidence": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "site_symbol",
+          "before_signature",
+          "after_signature",
+          "argument_roles",
+          "change_evidence"
+        ]
+      },
+      "maxItems": 512
+    }
+  },
+  "required": [
+    "version",
+    "repo_id",
+    "source_sha",
+    "tool_digest",
+    "build_profile",
+    "reactor_root",
+    "modules"
+  ]
+}

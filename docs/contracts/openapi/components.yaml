@@ -1,0 +1,2438 @@
+securitySchemes:
+  Session:
+    type: apiKey
+    in: cookie
+    name: graft_session
+  ReporterIdentity:
+    type: http
+    scheme: bearer
+    bearerFormat: OIDC JWT
+  GitHubHmac:
+    type: apiKey
+    in: header
+    name: X-Hub-Signature-256
+  BuilderIdentity:
+    type: http
+    scheme: bearer
+    bearerFormat: OIDC JWT
+    description: Build identity bound to registered repository and signing policy.
+  Operator:
+    type: http
+    scheme: bearer
+    bearerFormat: OIDC JWT
+    description: Tenant-scoped release operator with bundle approval authority.
+parameters:
+  Idempotency:
+    name: Idempotency-Key
+    in: header
+    required: true
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 512
+  Csrf:
+    name: X-CSRF-Token
+    in: header
+    required: true
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 512
+  Cursor:
+    name: cursor
+    in: query
+    required: false
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 512
+  Limit:
+    name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 50
+  Id:
+    name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+  Repo:
+    name: repo
+    in: path
+    required: true
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+  Attempt:
+    name: attempt
+    in: path
+    required: true
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+responses:
+  Problem:
+    description: 400 invalid input, 401 invalid identity, 403 forbidden, 404 unavailable, 409 conflict, 413 too large, 422
+      unsupported, or 503 unavailable
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Error'
+  Throttled:
+    description: Rate or concurrency quota exceeded
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Error'
+    headers:
+      Retry-After:
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        description: Delay in seconds
+schemas:
+  Error:
+    type: object
+    additionalProperties: false
+    properties:
+      code:
+        type: string
+        minLength: 1
+        maxLength: 512
+      message:
+        type: string
+        minLength: 1
+        maxLength: 512
+      request_id:
+        type: string
+        format: uuid
+      field:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - code
+    - message
+    - request_id
+  CampaignState:
+    type: string
+    enum:
+    - draft
+    - active
+    - paused
+    - closed
+    - canceled
+  EvidenceStatus:
+    type: string
+    enum:
+    - unknown
+    - pending
+    - partial
+    - fixed
+    - regressed
+    - unaffected
+  TargetScope:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      branch:
+        type: string
+        minLength: 1
+        maxLength: 512
+      build_profile:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      required_checks:
+        type: array
+        items:
+          $ref: '#/components/schemas/RequiredCheck'
+        minItems: 0
+        maxItems: 1000
+      workload_ids:
+        type: array
+        items:
+          type: string
+          format: uuid
+        minItems: 0
+        maxItems: 1000
+        uniqueItems: true
+      expected_workloads:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            inventory_key:
+              type: string
+              minLength: 1
+              maxLength: 512
+            environment:
+              type: string
+              minLength: 1
+              maxLength: 512
+            workload_id:
+              type: string
+              format: uuid
+          required:
+          - inventory_key
+          - environment
+        maxItems: 1000
+        uniqueItems: true
+    required:
+    - repo_id
+    - branch
+    - build_profile
+    - required_checks
+    - workload_ids
+    - expected_workloads
+    description: Declare expected service/environment entries. A mapped entry names a registered workload also present in
+      workload_ids. An unresolved entry has no workload_id.
+  CreateCampaign:
+    type: object
+    additionalProperties: false
+    properties:
+      seed_repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      seed_pr_number:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      selected_paths:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          maxLength: 512
+        minItems: 1
+        maxItems: 1000
+      library_coordinate:
+        type: string
+        minLength: 1
+        maxLength: 512
+        pattern: ^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$
+      target_version:
+        type: string
+        minLength: 1
+        maxLength: 512
+      scope:
+        type: array
+        items:
+          $ref: '#/components/schemas/TargetScope'
+        minItems: 1
+        maxItems: 1000
+      policy_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+      predecessor_id:
+        type: string
+        format: uuid
+      selected_hunks:
+        type: array
+        items:
+          type: string
+          pattern: ^sha256:[0-9a-f]{64}$
+        minItems: 1
+        maxItems: 256
+        uniqueItems: true
+        description: Optional narrowing of selected paths to reviewed hunk digests. A mixed-purpose seed requires explicit
+          narrowing before activation.
+      fix_criteria:
+        $ref: ./manifests/fix-criteria.schema.json
+      engine_selection:
+        $ref: '#/components/schemas/EngineSelection'
+    required:
+    - seed_repo_id
+    - seed_pr_number
+    - selected_paths
+    - library_coordinate
+    - target_version
+    - scope
+    - policy_digest
+    description: With no explicit engine selection, pin the current approved deterministic baseline for this tenant. The default
+      is the most recently approved unwithdrawn rule baseline, with digest as a stable tie-break.
+  Campaign:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        format: uuid
+      state:
+        $ref: '#/components/schemas/CampaignState'
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      created_at:
+        type: string
+        format: date-time
+      scope_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+        description: Sealed scope digest. Preview digest is exposed separately before activation.
+      preview_ready:
+        type: boolean
+      preview_state:
+        type: string
+        enum: [queued, running, failed, ready]
+      policy_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+      preview_summary:
+        type: object
+        additionalProperties: false
+        properties:
+          repositories:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          workloads:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          unmapped_repositories:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          estimated_sandbox_minutes:
+            type: number
+            minimum: 0
+        required:
+        - repositories
+        - workloads
+        - unmapped_repositories
+        - estimated_sandbox_minutes
+      seed_repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      seed_pr_number:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      library_coordinate:
+        type: string
+        minLength: 1
+        maxLength: 512
+      target_version:
+        type: string
+        minLength: 1
+        maxLength: 512
+      selected_paths:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          maxLength: 512
+        minItems: 1
+      can_edit:
+        type: boolean
+        description: The current principal may edit this unsealed draft and manage its complete scope.
+      requested_fix_criteria:
+        $ref: ./manifests/fix-criteria.schema.json
+      selected_hunks:
+        type: array
+        items:
+          type: string
+          pattern: ^sha256:[0-9a-f]{64}$
+        minItems: 1
+      predecessor_id:
+        type: string
+        format: uuid
+      seed_before:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      seed_after:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      preview_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      fix_criteria_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      preview_evaluator_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      engine_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      shadow_ranker_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      engine_kind:
+        enum:
+        - rule_baseline
+        - ranker
+      view:
+        const: seed
+    required:
+    - id
+    - state
+    - revision
+    - created_at
+    - preview_ready
+    - policy_digest
+    - seed_repo_id
+    - seed_pr_number
+    - library_coordinate
+    - target_version
+    - selected_paths
+    - view
+  CampaignPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/CampaignSummary'
+        minItems: 0
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  Actions:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        action:
+          const: activate
+        expected_revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        preview_digest:
+          type: string
+          pattern: ^sha256:[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - action
+      - expected_revision
+      - preview_digest
+      - reason
+    - type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - pause
+          - resume
+          - close
+          - cancel
+        expected_revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - action
+      - expected_revision
+      - reason
+  Repository:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      full_name:
+        type: string
+        minLength: 1
+        maxLength: 512
+      owner_team:
+        type: string
+        minLength: 1
+        maxLength: 512
+      enabled:
+        type: boolean
+      access:
+        type: string
+        enum:
+        - read
+        - review
+        - manage
+      default_branch:
+        type: string
+        minLength: 1
+        maxLength: 512
+      default_build_profile:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    required:
+    - repo_id
+    - full_name
+    - owner_team
+    - enabled
+    - access
+    - default_branch
+  RepositoryPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Repository'
+        minItems: 0
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  WorkloadRegistration:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      service:
+        type: string
+        minLength: 1
+        maxLength: 512
+      environment:
+        type: string
+        minLength: 1
+        maxLength: 512
+      reporter_identity:
+        type: string
+        minLength: 1
+        maxLength: 512
+      max_age_seconds:
+        type: integer
+        minimum: 60
+        maximum: 2592000
+      build_module:
+        type: string
+        minLength: 1
+        maxLength: 512
+      build_profile_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      reporter_issuer:
+        type: string
+        format: uri
+    required:
+    - repo_id
+    - service
+    - environment
+    - reporter_identity
+    - max_age_seconds
+    - build_module
+    - build_profile_digest
+    - reporter_issuer
+  Workload:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        format: uuid
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      service:
+        type: string
+        minLength: 1
+        maxLength: 512
+      environment:
+        type: string
+        minLength: 1
+        maxLength: 512
+      reporter_identity:
+        type: string
+        minLength: 1
+        maxLength: 512
+      generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_age_seconds:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      build_module:
+        type: string
+        minLength: 1
+        maxLength: 512
+      build_profile_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      reporter_issuer:
+        type: string
+        format: uri
+      config_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      state:
+        enum:
+        - active
+        - retired
+      retired_at:
+        type: string
+        format: date-time
+      retirement_reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - id
+    - repo_id
+    - service
+    - environment
+    - reporter_identity
+    - generation
+    - max_age_seconds
+    - reporter_issuer
+    - build_module
+    - build_profile_digest
+    - config_revision
+    - state
+    allOf:
+    - if:
+        properties:
+          state:
+            const: retired
+      then:
+        required:
+        - retired_at
+        - retirement_reason
+      else:
+        not:
+          anyOf:
+          - required:
+            - retired_at
+          - required:
+            - retirement_reason
+  WorkloadPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Workload'
+        minItems: 0
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  Handover:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      new_reporter_identity:
+        type: string
+        minLength: 1
+        maxLength: 512
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      new_reporter_issuer:
+        type: string
+        format: uri
+    required:
+    - expected_generation
+    - new_reporter_identity
+    - reason
+    - new_reporter_issuer
+  Connect:
+    type: object
+    additionalProperties: false
+    properties:
+      return_path:
+        type: string
+        enum:
+        - /settings/integrations
+    required:
+    - return_path
+  InstallLink:
+    type: object
+    additionalProperties: false
+    properties:
+      install_url:
+        type: string
+        format: uri
+      expires_at:
+        type: string
+        format: date-time
+    required:
+    - install_url
+    - expires_at
+  Rollout:
+    type: object
+    additionalProperties: false
+    properties:
+      workload_id:
+        type: string
+        format: uuid
+      environment:
+        type: string
+        minLength: 1
+        maxLength: 512
+      status:
+        $ref: '#/components/schemas/EvidenceStatus'
+      regression:
+        type: boolean
+      observed_at:
+        type: string
+        format: date-time
+      exemption_expires_at:
+        type: string
+        format: date-time
+      last_observed_at:
+        type: string
+        format: date-time
+      exclusion_id:
+        type: string
+        format: uuid
+      generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      active_artifact_digests:
+        type: array
+        items:
+          type: string
+          pattern: ^sha256:[0-9a-f]{64}$
+        maxItems: 256
+      disposition:
+        enum:
+        - in_scope
+        - unaffected
+        - excluded
+      workload_state:
+        enum:
+        - active
+        - retired
+    required:
+    - workload_id
+    - environment
+    - status
+    - regression
+    - disposition
+    - workload_state
+  Target:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      branch:
+        type: string
+        minLength: 1
+        maxLength: 512
+      owner_team:
+        type: string
+        minLength: 1
+        maxLength: 512
+      decision:
+        type: string
+        enum:
+        - pending
+        - applicable
+        - already_fixed
+        - unaffected
+        - needs_review
+      mapping_gap:
+        type: boolean
+      workloads:
+        type: array
+        items:
+          $ref: '#/components/schemas/Rollout'
+        minItems: 0
+        maxItems: 1000
+      current_attempt:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+      full_name:
+        type: string
+        minLength: 1
+        maxLength: 512
+      build_profile:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      indexed_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      decision_evidence:
+        $ref: ./manifests/target-decision-evidence.schema.json
+      required_checks:
+        type: array
+        items:
+          $ref: '#/components/schemas/RequiredCheck'
+        maxItems: 1000
+      workload_ids:
+        type: array
+        items:
+          type: string
+          format: uuid
+        maxItems: 1000
+        uniqueItems: true
+      unmapped_workloads:
+        type: array
+        items:
+          $ref: '#/components/schemas/InventoryGap'
+        maxItems: 1000
+        uniqueItems: true
+    required:
+    - repo_id
+    - branch
+    - owner_team
+    - decision
+    - mapping_gap
+    - workloads
+    - full_name
+    - build_profile
+    - decision_evidence
+    - required_checks
+    - workload_ids
+    - unmapped_workloads
+  TargetPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Target'
+        minItems: 0
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  Attempt:
+    type: object
+    additionalProperties: false
+    properties:
+      attempt:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      base_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      state:
+        type: string
+        enum:
+        - planned
+        - verifying
+        - ready
+        - failed
+        - superseded
+        - declined
+        - needs_review
+        - deferred
+      engine_kind:
+        type: string
+        enum:
+        - ranker
+        - rule_baseline
+      engine_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      policy_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      tool_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      edit_plan:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      validation_manifest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      pull_request:
+        $ref: '#/components/schemas/PullRequest'
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      created_at:
+        type: string
+        format: date-time
+      scope_complete:
+        type: boolean
+      review_history:
+        type: array
+        description: Most recent 20 recorded review decisions, newest first.
+        maxItems: 20
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            decision_id:
+              type: string
+              format: uuid
+            outcome:
+              type: string
+              enum: [accept, edit, reject, defer]
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 512
+            expected_head_sha:
+              type: string
+              pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+            recorded_at:
+              type: string
+              format: date-time
+          required: [decision_id, outcome, reason, recorded_at]
+      publication_blocked_reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      current_pr_verifications:
+        type: array
+        description: Verification contexts from the latest reconciled provider revision.
+        maxItems: 3
+        items:
+          $ref: '#/components/schemas/HeadVerification'
+    required:
+    - attempt
+    - repo_id
+    - base_sha
+    - state
+    - engine_kind
+    - engine_bundle
+    - policy_digest
+    - tool_digest
+    - created_at
+  Decision:
+    type: object
+    additionalProperties: false
+    properties:
+      outcome:
+        type: string
+        enum:
+        - accept
+        - edit
+        - reject
+        - defer
+      attempt:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      evidence_ref:
+        type: string
+        minLength: 1
+        maxLength: 512
+      pr_id:
+        type: string
+        format: uuid
+      expected_head_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      verification:
+        $ref: '#/components/schemas/DecisionVerification'
+    required:
+    - outcome
+    - attempt
+    - reason
+    - evidence_ref
+    dependentRequired:
+      pr_id:
+      - expected_head_sha
+      expected_head_sha:
+      - pr_id
+      verification:
+      - pr_id
+      - expected_head_sha
+    allOf:
+    - if:
+        properties:
+          outcome:
+            const: accept
+      then:
+        required:
+        - pr_id
+        - expected_head_sha
+        - verification
+    description: Any decision on an open draft identifies its current PR head. Accept additionally names a passing verification
+      for that head.
+  DecisionReceipt:
+    type: object
+    additionalProperties: false
+    properties:
+      decision_id:
+        type: string
+        format: uuid
+      recorded_at:
+        type: string
+        format: date-time
+    required:
+    - decision_id
+    - recorded_at
+  Observation:
+    type: object
+    additionalProperties: false
+    properties:
+      generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      observed_at:
+        type: string
+        format: date-time
+      active_artifact_digests:
+        type: array
+        items:
+          type: string
+          pattern: ^sha256:[a-f0-9]{64}$
+        minItems: 0
+        maxItems: 256
+        uniqueItems: true
+      evidence_ref:
+        type: string
+        minLength: 1
+        maxLength: 512
+      observability:
+        enum:
+        - complete
+        - unknown
+    required:
+    - generation
+    - revision
+    - observed_at
+    - active_artifact_digests
+    - evidence_ref
+    - observability
+    allOf:
+    - if:
+        properties:
+          observability:
+            const: unknown
+      then:
+        properties:
+          active_artifact_digests:
+            maxItems: 0
+    description: An unknown receipt supersedes the prior set with no digests. Only complete receipts may be renewed by a heartbeat.
+  ObservationReceipt:
+    type: object
+    additionalProperties: false
+    properties:
+      workload_id:
+        type: string
+        format: uuid
+      generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      replayed:
+        type: boolean
+    required:
+    - workload_id
+    - generation
+    - revision
+    - replayed
+  SnapshotRequest:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - expected_revision
+    - reason
+  Snapshot:
+    type: object
+    additionalProperties: false
+    properties:
+      snapshot_id:
+        type: string
+        format: uuid
+      campaign_id:
+        type: string
+        format: uuid
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      captured_at:
+        type: string
+        format: date-time
+      status:
+        type: string
+        enum:
+        - signing
+        - ready
+      payload_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+      download_url:
+        type: string
+        format: uri
+      expires_at:
+        type: string
+        format: date-time
+      export_format:
+        const: dsse-json-v1
+    required:
+    - snapshot_id
+    - campaign_id
+    - revision
+    - captured_at
+    - status
+    - payload_digest
+  WebhookEvent:
+    type: object
+    description: Provider envelope. Verify raw bytes before decoding. Validate known event-specific fields using the event
+      header.
+  Delivery:
+    type: object
+    additionalProperties: false
+    properties:
+      delivery_id:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - delivery_id
+  Settings:
+    type: object
+    additionalProperties: false
+    properties:
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_concurrent_builds:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      source_retention_days:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      evidence_retention_days:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      training_consent:
+        type: boolean
+      policy_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+      partial_publication_enabled:
+        type: boolean
+        default: false
+      max_changed_files:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_open_drafts_per_repo:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_open_drafts_per_team:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+    required:
+    - revision
+    - max_concurrent_builds
+    - source_retention_days
+    - evidence_retention_days
+    - training_consent
+    - policy_digest
+    - partial_publication_enabled
+    - max_changed_files
+    - max_open_drafts_per_repo
+    - max_open_drafts_per_team
+  UpdateSettings:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_concurrent_builds:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      source_retention_days:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      evidence_retention_days:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      training_consent:
+        type: boolean
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      partial_publication_enabled:
+        type: boolean
+      max_changed_files:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_open_drafts_per_repo:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      max_open_drafts_per_team:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+    required:
+    - expected_revision
+    - reason
+    anyOf:
+    - required:
+      - max_concurrent_builds
+    - required:
+      - source_retention_days
+    - required:
+      - evidence_retention_days
+    - required:
+      - training_consent
+    - required:
+      - partial_publication_enabled
+    - required:
+      - max_changed_files
+    - required:
+      - max_open_drafts_per_repo
+    - required:
+      - max_open_drafts_per_team
+    description: Omitted fields keep their persisted values. Engine selection and bundle approvals are independent of settings.
+  GrantUpdate:
+    type: object
+    additionalProperties: false
+    properties:
+      issuer:
+        type: string
+        minLength: 1
+        maxLength: 512
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 512
+      level:
+        type: string
+        enum:
+        - read
+        - review
+        - manage
+        - revoke
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - issuer
+    - subject
+    - level
+    - reason
+  GrantResult:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      updated:
+        type: boolean
+    required:
+    - repo_id
+    - updated
+  BuilderPolicy:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      issuer:
+        type: string
+        minLength: 1
+        maxLength: 512
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 512
+      trust_policy_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - repo_id
+    - issuer
+    - subject
+    - trust_policy_digest
+    - reason
+  BuilderRegistration:
+    type: object
+    additionalProperties: false
+    properties:
+      builder_id:
+        type: string
+        format: uuid
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      state:
+        enum:
+        - trusted
+        - revoked
+    required:
+    - builder_id
+    - repo_id
+    - state
+  RevokeBuilder:
+    type: object
+    additionalProperties: false
+    properties:
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - reason
+  BuildEnvelope:
+    type: object
+    additionalProperties: false
+    properties:
+      builder_id:
+        type: string
+        format: uuid
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      envelope:
+        type: object
+        additionalProperties: false
+        properties:
+          payloadType:
+            const: application/vnd.in-toto+json
+          payload:
+            type: string
+            minLength: 1
+            maxLength: 1048576
+            contentEncoding: base64
+          signatures:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              properties:
+                keyid:
+                  type: string
+                  minLength: 1
+                  maxLength: 512
+                sig:
+                  type: string
+                  minLength: 1
+                  maxLength: 16384
+                  contentEncoding: base64
+              required:
+              - keyid
+              - sig
+            minItems: 1
+            maxItems: 16
+        required:
+        - payloadType
+        - payload
+        - signatures
+    required:
+    - builder_id
+    - repo_id
+    - envelope
+  BuildReceipt:
+    type: object
+    additionalProperties: false
+    properties:
+      envelope_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      subjects:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            artifact_digest:
+              type: string
+              pattern: ^sha256:[0-9a-f]{64}$
+            attestation_ref:
+              type: string
+              minLength: 1
+              maxLength: 512
+          required:
+          - artifact_digest
+          - attestation_ref
+        minItems: 1
+        maxItems: 256
+      replayed:
+        type: boolean
+    required:
+    - envelope_digest
+    - subjects
+    - replayed
+  ArtifactLink:
+    type: object
+    additionalProperties: false
+    properties:
+      digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      download_url:
+        type: string
+        format: uri
+      expires_at:
+        type: string
+        format: date-time
+    required:
+    - digest
+    - download_url
+    - expires_at
+  PullRequest:
+    type: object
+    additionalProperties: false
+    properties:
+      pr_id:
+        type: string
+        format: uuid
+      state:
+        type: string
+        enum:
+        - publishing
+        - abandoned
+        - open
+        - closed
+        - merged
+      pr_number:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      publication_branch:
+        type: string
+        minLength: 1
+        maxLength: 512
+      published_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      current_head_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      merge_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+    required:
+    - pr_id
+    - state
+    - publication_branch
+    - published_sha
+  Session:
+    type: object
+    additionalProperties: false
+    properties:
+      tenant_id:
+        type: string
+        format: uuid
+      issuer:
+        type: string
+        format: uri
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 512
+      role:
+        type: string
+        enum:
+        - admin
+        - campaign_owner
+        - maintainer
+        - viewer
+      csrf_token:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - tenant_id
+    - issuer
+    - subject
+    - role
+    - csrf_token
+  Member:
+    type: object
+    additionalProperties: false
+    properties:
+      issuer:
+        type: string
+        format: uri
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 512
+      role:
+        type: string
+        enum:
+        - admin
+        - campaign_owner
+        - maintainer
+        - viewer
+    required:
+    - issuer
+    - subject
+    - role
+  MemberPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Member'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  Installation:
+    type: object
+    additionalProperties: false
+    properties:
+      installation_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      account_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      enabled:
+        type: boolean
+    required:
+    - installation_id
+    - account_id
+    - enabled
+  InstallationPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Installation'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  RepoGrant:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      issuer:
+        type: string
+        format: uri
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 512
+      level:
+        type: string
+        enum:
+        - read
+        - review
+        - manage
+    required:
+    - repo_id
+    - issuer
+    - subject
+    - level
+  RepoGrantPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/RepoGrant'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  BuildProfile:
+    type: object
+    additionalProperties: false
+    properties:
+      digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      manifest:
+        $ref: ./manifests/build-profile.schema.json
+    required:
+    - digest
+    - manifest
+  BuildProfilePage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/BuildProfile'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  AttemptPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Attempt'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  BuilderPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/BuilderRegistration'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  ExclusionRequest:
+    type: object
+    additionalProperties: false
+    properties:
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      evidence_ref:
+        type: string
+        minLength: 1
+        maxLength: 512
+      expires_at:
+        type: string
+        format: date-time
+    required:
+    - reason
+    - evidence_ref
+    - expires_at
+  Exclusion:
+    type: object
+    additionalProperties: false
+    properties:
+      exclusion_id:
+        type: string
+        format: uuid
+      workload_id:
+        type: string
+        format: uuid
+      expires_at:
+        type: string
+        format: date-time
+      revoked_at:
+        type: string
+        format: date-time
+    required:
+    - exclusion_id
+    - workload_id
+    - expires_at
+  Reason:
+    type: object
+    additionalProperties: false
+    properties:
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - reason
+  OutcomeReceipt:
+    type: object
+    additionalProperties: false
+    properties:
+      request_id:
+        type: string
+        format: uuid
+      status:
+        type: string
+        enum:
+        - queued
+        - accepted
+    required:
+    - request_id
+    - status
+  Heartbeat:
+    type: object
+    additionalProperties: false
+    properties:
+      generation:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      observed_at:
+        type: string
+        format: date-time
+      active_set_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    required:
+    - generation
+    - revision
+    - observed_at
+    - active_set_digest
+  UpdateDraft:
+    type: object
+    additionalProperties: false
+    properties:
+      seed_repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      seed_pr_number:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      selected_paths:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          maxLength: 512
+        minItems: 1
+        maxItems: 1000
+      library_coordinate:
+        type: string
+        minLength: 1
+        maxLength: 512
+        pattern: ^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$
+      target_version:
+        type: string
+        minLength: 1
+        maxLength: 512
+      scope:
+        type: array
+        items:
+          $ref: '#/components/schemas/TargetScope'
+        minItems: 1
+        maxItems: 1000
+      policy_digest:
+        type: string
+        pattern: ^sha256:[a-f0-9]{64}$
+      predecessor_id:
+        type: string
+        format: uuid
+      selected_hunks:
+        type: array
+        items:
+          type: string
+          pattern: ^sha256:[0-9a-f]{64}$
+        minItems: 1
+        maxItems: 256
+        uniqueItems: true
+        description: Optional narrowing of selected paths to reviewed hunk digests. A mixed-purpose seed requires explicit
+          narrowing before activation.
+      fix_criteria:
+        $ref: ./manifests/fix-criteria.schema.json
+      expected_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      engine_selection:
+        $ref: '#/components/schemas/EngineSelection'
+    required:
+    - seed_repo_id
+    - seed_pr_number
+    - selected_paths
+    - library_coordinate
+    - target_version
+    - scope
+    - policy_digest
+    - expected_revision
+    description: Replace draft inputs at the expected revision and invalidate the preview. Omitting engine_selection preserves
+      the current selection. Providing it replaces the primary and optional shadow bundle. Other omitted optional draft selections
+      are cleared.
+  PreviewFixCriteria:
+    type: object
+    additionalProperties: false
+    properties:
+      preview_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      evaluator_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      fix_criteria:
+        $ref: ./manifests/fix-criteria.schema.json
+    required:
+    - preview_digest
+    - evaluator_bundle
+    - fix_criteria
+  HeadVerification:
+    type: object
+    additionalProperties: false
+    properties:
+      head_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      checked_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      check_context:
+        enum:
+        - head
+        - merge_group
+        - merge_result
+      validation_manifest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      result:
+        enum:
+        - passed
+        - failed
+        - unresolved
+      recorded_at:
+        type: string
+        format: date-time
+    required:
+    - head_sha
+    - checked_sha
+    - check_context
+    - validation_manifest
+    - result
+    - recorded_at
+  HeadVerificationPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/HeadVerification'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  SnapshotPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/Snapshot'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  TenantSelection:
+    type: object
+    additionalProperties: false
+    properties:
+      tenant_id:
+        type: string
+        format: uuid
+    required:
+    - tenant_id
+  SeedCandidate:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      pr_number:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      seed_before:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      seed_after:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      complete:
+        type: boolean
+      files:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            path:
+              type: string
+              minLength: 1
+              maxLength: 512
+            hunk_digests:
+              type: array
+              items:
+                type: string
+                pattern: ^sha256:[0-9a-f]{64}$
+              maxItems: 512
+          required:
+          - path
+          - hunk_digests
+        maxItems: 1000
+    required:
+    - repo_id
+    - pr_number
+    - seed_before
+    - seed_after
+    - complete
+    - files
+  TenantChoices:
+    type: object
+    additionalProperties: false
+    properties:
+      csrf_token:
+        type: string
+        minLength: 1
+        maxLength: 512
+      tenants:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            tenant_id:
+              type: string
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+              maxLength: 512
+          required:
+          - tenant_id
+          - name
+        maxItems: 1000
+      active_tenant_id:
+        type: string
+        format: uuid
+    required:
+    - csrf_token
+    - tenants
+  WorkloadAssessment:
+    type: object
+    additionalProperties: false
+    properties:
+      assessment_id:
+        type: string
+        format: uuid
+      artifact_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      built_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      result:
+        enum:
+        - present
+        - unaffected
+        - absent
+        - unknown
+      assessed_at:
+        type: string
+        format: date-time
+    required:
+    - assessment_id
+    - artifact_digest
+    - result
+    - assessed_at
+  WorkloadAssessmentPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/WorkloadAssessment'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  RegisterBuildProfile:
+    type: object
+    additionalProperties: false
+    properties:
+      digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      manifest:
+        $ref: ./manifests/build-profile.schema.json
+      make_default:
+        type: boolean
+        default: false
+    required:
+    - digest
+    - manifest
+  PackagePolicy:
+    type: object
+    additionalProperties: false
+    properties:
+      digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      manifest:
+        $ref: ./manifests/package-policy.schema.json
+    required:
+    - digest
+    - manifest
+  PackagePolicyPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/PackagePolicy'
+        maxItems: 100
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  SigningKeys:
+    type: object
+    additionalProperties: false
+    properties:
+      keys:
+        type: array
+        maxItems: 100
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            kid:
+              type: string
+              minLength: 1
+              maxLength: 512
+            kty:
+              const: OKP
+            crv:
+              const: Ed25519
+            alg:
+              const: EdDSA
+            x:
+              type: string
+              pattern: ^[A-Za-z0-9_-]{43}$
+            status:
+              enum:
+              - active
+              - retired
+              - revoked
+          required:
+          - kid
+          - kty
+          - crv
+          - alg
+          - x
+          - status
+    required:
+    - keys
+  CampaignSummary:
+    type: object
+    additionalProperties: false
+    properties:
+      view:
+        const: summary
+      id:
+        type: string
+        format: uuid
+      state:
+        $ref: '#/components/schemas/CampaignState'
+      revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      created_at:
+        type: string
+        format: date-time
+      preview_ready:
+        type: boolean
+      preview_state:
+        type: string
+        enum: [queued, running, failed, ready]
+      preview_summary:
+        type: object
+        additionalProperties: false
+        properties:
+          repositories:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          workloads:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          unmapped_repositories:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          unmapped_workloads:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+        required:
+        - repositories
+        - workloads
+        - unmapped_repositories
+        - unmapped_workloads
+    required:
+    - view
+    - id
+    - state
+    - revision
+    - created_at
+    - preview_ready
+  CampaignRead:
+    oneOf:
+    - $ref: '#/components/schemas/CampaignSummary'
+    - $ref: '#/components/schemas/Campaign'
+    discriminator:
+      propertyName: view
+      mapping:
+        summary: '#/components/schemas/CampaignSummary'
+        seed: '#/components/schemas/Campaign'
+  EngineSelection:
+    type: object
+    additionalProperties: false
+    properties:
+      engine_kind:
+        type: string
+        enum:
+        - rule_baseline
+        - ranker
+      engine_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      shadow_ranker_bundle:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    required:
+    - engine_kind
+    - engine_bundle
+  BundleApproval:
+    type: object
+    additionalProperties: false
+    properties:
+      purpose:
+        type: string
+        enum:
+        - rule_baseline
+        - ranker
+        - evaluator
+      bundle_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      approved_at:
+        type: string
+        format: date-time
+      withdrawn_at:
+        type: string
+        format: date-time
+      operation_families:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          maxLength: 512
+        maxItems: 64
+        uniqueItems: true
+    required:
+    - purpose
+    - bundle_digest
+    - approved_at
+    - operation_families
+  BundleApprovalPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/components/schemas/BundleApproval'
+        maxItems: 100
+        uniqueItems: true
+      next_cursor:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - items
+  ApproveBundle:
+    type: object
+    additionalProperties: false
+    properties:
+      bundle_digest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+      manifest:
+        $ref: ./manifests/model-bundle.schema.json
+      signature_ref:
+        type: string
+        minLength: 1
+        maxLength: 512
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - bundle_digest
+    - manifest
+    - signature_ref
+    - reason
+  WithdrawBundle:
+    type: object
+    additionalProperties: false
+    properties:
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - reason
+  UpdateWorkload:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+      max_age_seconds:
+        type: integer
+        minimum: 60
+        maximum: 2592000
+    required:
+    - expected_revision
+    - reason
+    - max_age_seconds
+  RetireWorkload:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_revision:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - expected_revision
+    - reason
+  RequiredCheck:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        minLength: 1
+        maxLength: 512
+      provider_app_id:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      contexts:
+        type: array
+        items:
+          enum:
+          - head
+          - merge_group
+          - merge_result
+        minItems: 1
+        uniqueItems: true
+      source:
+        enum:
+        - github_app
+        - github_actions
+      workflow_path:
+        type: string
+        pattern: ^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$
+      workflow_blob_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+    required:
+    - name
+    - provider_app_id
+    - contexts
+    - source
+    allOf:
+    - if:
+        properties:
+          source:
+            const: github_actions
+      then:
+        required:
+        - workflow_path
+        - workflow_blob_sha
+      else:
+        not:
+          anyOf:
+          - required:
+            - workflow_path
+          - required:
+            - workflow_blob_sha
+  DecisionVerification:
+    type: object
+    additionalProperties: false
+    properties:
+      checked_sha:
+        type: string
+        pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+      check_context:
+        enum:
+        - head
+        - merge_group
+        - merge_result
+      validation_manifest:
+        type: string
+        pattern: ^sha256:[0-9a-f]{64}$
+    required:
+    - checked_sha
+    - check_context
+    - validation_manifest
+  InventoryGap:
+    type: object
+    additionalProperties: false
+    properties:
+      inventory_key:
+        type: string
+        minLength: 1
+        maxLength: 512
+      environment:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - inventory_key
+    - environment
