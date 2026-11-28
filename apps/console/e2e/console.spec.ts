@@ -20,10 +20,13 @@ test('owner creates, retries, reloads, resolves and inspects a real draft; viewe
   // Validation error before choosing a scope.
   await page.getByRole('button', { name: 'Create draft' }).click()
   await expect(page.getByRole('alert')).toContainText('at least one target')
+  const repoCheckbox = (name: string) => page.getByRole('checkbox', {
+    name: new RegExp('^graft-demo/' + name + '\\s', 'i'),
+  })
   for (const name of ['orders', 'search', 'reporting', 'archive']) {
-    await page.getByRole('checkbox', { name: new RegExp(name, 'i') }).check()
+    await repoCheckbox(name).check()
   }
-  const orders = page.locator('.targetoption').filter({ hasText: /orders/i })
+  const orders = page.locator('.targetoption').filter({ has: repoCheckbox('orders') })
   await orders.getByRole('checkbox', { name: /orders-primary/ }).check()
   await orders.getByLabel('Unmapped service').fill('orders-secondary')
   await orders.getByRole('button', { name: 'Add gap' }).click()
@@ -42,7 +45,9 @@ test('owner creates, retries, reloads, resolves and inspects a real draft; viewe
     if (keys.length === 1) await route.abort('failed')
     else await route.fulfill({ response })
   })
-  await page.getByRole('button', { name: 'Create draft' }).dblclick()
+  await page.getByRole('button', { name: 'Create draft' }).click()
+  await expect(page.getByRole('alert')).toContainText('Connection interrupted')
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page).toHaveURL(/\/campaigns\/[a-f0-9-]+$/, { timeout: 15000 })
   expect(keys.length).toBe(2)
   expect(keys[0]).toBe(keys[1])

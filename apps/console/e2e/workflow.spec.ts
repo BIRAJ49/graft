@@ -9,8 +9,11 @@ test('owner inspects verified attempts and pauses and resumes a campaign', async
   await page.goto('/')
   await page.getByLabel('Development identity').selectOption('owner')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Campaigns', exact: true })).toBeVisible()
   await page.goto('/campaigns/' + demo.campaign.id)
-  const orders = page.locator('.targetcard').filter({ hasText: /orders/i })
+  const orders = page.locator('.targetcard').filter({
+    has: page.getByRole('heading', { name: 'graft-demo/orders', exact: true }),
+  })
   await orders.getByRole('button', { name: 'Attempt 1', exact: true }).click()
   await expect(orders.getByRole('heading', { name: 'Attempt 1 · ready' })).toBeVisible()
   await orders.getByRole('button', { name: 'validation', exact: true }).click()
