@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
@@ -66,6 +66,7 @@ jobs:
           createdb --maintenance-db="$GRAFT_SPEC_DATABASE" graft_api_directory_test
           psql -X -v ON_ERROR_STOP=1 "$GRAFT_MIGRATION_DATABASE_URL" -c "CREATE ROLE graft_app LOGIN PASSWORD 'local-api-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
           .venv/bin/python -m services.api.cli bootstrap
+          psql -X -v ON_ERROR_STOP=1 "$GRAFT_DIRECTORY_MIGRATION_URL" -f docs/contracts/directory-ops-cases.sql
           psql -X -v ON_ERROR_STOP=1 "$GRAFT_MIGRATION_DATABASE_URL" <<'SQL'
           CREATE ROLE graft_preview LOGIN PASSWORD 'local-worker-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           CREATE ROLE graft_local_approver LOGIN PASSWORD 'local-approval-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
@@ -77,6 +78,8 @@ jobs:
           GRANT graft_publisher TO graft_local_publisher;
           CREATE ROLE graft_local_reporter LOGIN PASSWORD 'local-reporter-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           GRANT graft_reporter TO graft_local_reporter;
+          CREATE ROLE graft_local_attester LOGIN PASSWORD 'local-attester-test-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT graft_attester TO graft_local_attester;
           SQL
         env:
           GRAFT_ENVIRONMENT: development
@@ -99,13 +102,14 @@ jobs:
           GRAFT_APPROVER_DATABASE_URL: postgres://graft_local_approver:local-approval-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_PUBLISHER_DATABASE_URL: postgres://graft_local_publisher:local-publisher-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_REPORTER_DATABASE_URL: postgres://graft_local_reporter:local-reporter-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
+          GRAFT_ATTESTER_DATABASE_URL: postgres://graft_local_attester:local-attester-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
           GRAFT_SESSION_SECRET: graft-ci-local-fixtures-only-session-key
           GRAFT_GITHUB_MODE: recorded
           GRAFT_GITHUB_WEBHOOK_SECRET: recorded-fixture-webhook-not-production
           GRAFT_GITHUB_INGRESS_DATABASE_URL: postgres://graft_local_ingress:local-ingress-test-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/graft_api_test
 
   offline-fixture-container:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
