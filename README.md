@@ -2,7 +2,7 @@
 
 Graft helps platform and product security teams roll out a reviewed security update across services. It uses one approved dependency upgrade as an example, finds related code in other repositories, prepares reviewable changes, and tracks each fix through deployment.
 
-**Project stage** — The PostgreSQL campaign API, synthetic Maven preview worker, and React console run together in local development. The pilot still requires an independently reviewed Maven case, an isolated runner, a live staging rollout, and enterprise identity and GitHub integration.
+**Project stage** — Graft implements the campaign API, recorded Maven verification and publication, signed rollout reporting, evidence exports, a self-hosted shadow ranker, and directory fencing. The pilot still requires a qualified live builder, publisher, runner, reporter, and verified recovery and purge procedures.
 
 ## Run the campaign API locally
 
@@ -67,3 +67,10 @@ See [the Week 5 handoff](docs/handoffs/week-05.md) for activation, verification 
 ## Week 6 recorded publication
 
 See the [Week 6 handoff](docs/handoffs/week-06.md) for draft PR publication, maintainer review, replay commands and the merged-source input to Week 7. Run `make week6-gate` with the dedicated limited publisher and ingress logins in recorded development mode. Live GitHub write qualification remains open.
+
+## Rollout evidence, model and operations
+
+- [Week 7](docs/handoffs/week-07.md) covers authenticated reporters, trusted builders, signed attestations, scoped assessments and coverage.
+- [Week 8](docs/handoffs/week-08.md) covers signed exports, campaign closure and the self-hosted shadow ranker.
+- [Week 9](docs/handoffs/week-09.md) covers the Kubernetes cell module, directory fencing, metrics, retention and offboarding.
+- [Week 10](docs/handoffs/week-10.md) provides the release checks, evidence checklist and pilot and model qualification decisions.

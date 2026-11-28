@@ -67,3 +67,16 @@ week6-gate:
 	$(PYTHON) -m services.worker.workflow_gate --output "$(EVIDENCE)" --maven "$(MAVEN)" --java "$(JAVA)"
 	$(PYTHON) -m services.worker.publication_gate --output "$(EVIDENCE)" --maven "$(MAVEN)" --java "$(JAVA)"
 	$(MAKE) week3-gate
+
+.PHONY: verify-release-local verify-directory-ops shadow-check
+verify-release-local: verify-contracts console-check shadow-check
+	env -u GRAFT_TEST_DATABASE_URL $(PYTHON) -m pytest -q
+
+verify-directory-ops:
+	@test -n "$$GRAFT_DIRECTORY_MIGRATION_URL" || { echo "Set the migrated disposable directory URL."; exit 1; }
+	psql -X -v ON_ERROR_STOP=1 "$$GRAFT_DIRECTORY_MIGRATION_URL" -f docs/contracts/directory-ops-cases.sql
+
+shadow-check:
+	@dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT HUP INT TERM; \
+	  $(PYTHON) -m ml.fixture "$$dir/bindings.jsonl" && \
+	  $(PYTHON) -m ml.train "$$dir/bindings.jsonl" --output "$$dir/run"
